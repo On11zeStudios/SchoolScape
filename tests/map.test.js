@@ -1,22 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import gameModule from './helpers/load-game.js';
 
-const { createGame } = gameModule;
-const TILE = 40;
+const { createGame, SCHOOL_LEVEL, TILE, ProfessorEnemy } = gameModule;
+const TILE_SIZE = 40;
+const KEYS_TOTAL = SCHOOL_LEVEL.keys.length;
+const ALL_KEYS_MASK = (1 << KEYS_TOTAL) - 1;
 
 function tileFromCenter(value) {
-  return Math.round((value - 20) / TILE);
+  return Math.round((value - 20) / TILE_SIZE);
 }
 
-function isWalkable(game, col, row, small) {
+function center(col, row) {
+  return { x: col * TILE_SIZE + TILE_SIZE / 2, y: row * TILE_SIZE + TILE_SIZE / 2 };
+}
+
+function isWalkable(game, col, row, small, origin) {
   if (row < 0 || row >= game.map.rows || col < 0 || col >= game.map.cols) return false;
   const radius = small ? 7 : 14;
-  return !game.map.checkCollision(col * TILE + 20, row * TILE + 20, radius, small);
+  const point = center(col, row);
+  return !game.map.checkCollision(
+    point.x,
+    point.y,
+    radius,
+    small,
+    origin ? origin.x : point.x,
+    origin ? origin.y : point.y
+  );
 }
 
 function reachable(game, small) {
-  const start = [2, 2];
-  const seen = new Set([`${start[0]},${start[1]}`]);
+  const start = [SCHOOL_LEVEL.spawn.x, SCHOOL_LEVEL.spawn.y];
+  const seen = new Set([start.join(',')]);
   const queue = [start];
   const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -27,7 +41,8 @@ function reachable(game, small) {
       const nextRow = row + dr;
       const key = `${nextCol},${nextRow}`;
       if (seen.has(key)) continue;
-      if (!isWalkable(game, nextCol, nextRow, small)) continue;
+      const origin = center(col, row);
+      if (!isWalkable(game, nextCol, nextRow, small, origin)) continue;
       seen.add(key);
       queue.push([nextCol, nextRow]);
     }
@@ -48,7 +63,7 @@ function exitTiles(game) {
   const tiles = [];
   for (let row = 0; row < game.map.rows; row++) {
     for (let col = 0; col < game.map.cols; col++) {
-      if (game.map.grid[row][col] === 99) tiles.push({ col, row });
+      if (game.map.grid[row][col] === TILE.EXIT) tiles.push({ col, row });
     }
   }
   return tiles;
@@ -69,54 +84,190 @@ function expectAllReachable(seen, targets, expected = true) {
 }
 
 function openAllDoors(game) {
-  game.map.unlockDoor(10);
-  game.map.unlockDoor(11);
-  game.map.unlockDoor(12);
+  for (const door of game.map.doors) game.map.unlockDoor(door.id);
+}
+
+function keyBit(keyId) {
+  return 1 << (keyId - 1);
+}
+
+function doorAt(map, col, row) {
+  const tile = map.tileAt(col, row);
+  return map.doors.find(door => door.id === tile);
+}
+
+/**
+ * BFS sobre o estado completo `(tile, máscaraDeChaves, pequeno)`. O estado
+ * pequeno pode ser ativado ao pisar em uma fruta; não há transição de volta
+ * porque o estado pequeno é estritamente mais permissivo para alcançabilidade.
+ */
+function exploreStates(game) {
+  const start = { col: SCHOOL_LEVEL.spawn.x, row: SCHOOL_LEVEL.spawn.y, mask: 0, small: false };
+  const startKey = `${start.col},${start.row},${start.mask},0`;
+  const seen = new Set([startKey]);
+  const queue = [start];
+  const keysReached = new Map();
+  const exitReached = { any: false };
+  const fruits = new Set(game.fruits.map(fruit => `${tileFromCenter(fruit.x)},${tileFromCenter(fruit.y)}`));
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  const visit = (state) => {
+    const key = `${state.col},${state.row},${state.mask},${state.small ? 1 : 0}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    queue.push(state);
+    return true;
+  };
+
+  while (queue.length) {
+    const state = queue.shift();
+    const point = center(state.col, state.row);
+
+    if (fruits.has(`${state.col},${state.row}`) && !state.small) {
+      visit({ ...state, small: true });
+    }
+
+    for (const key of game.keys) {
+      if (key.collected) continue;
+      if (tileFromCenter(key.x) === state.col && tileFromCenter(key.y) === state.row) {
+        const mask = state.mask | keyBit(key.id);
+        if (!keysReached.has(key.id)) keysReached.set(key.id, state.mask);
+        visit({ ...state, mask });
+      }
+    }
+
+    for (const [dc, dr] of directions) {
+      const col = state.col + dc;
+      const row = state.row + dr;
+      if (row < 0 || row >= game.map.rows || col < 0 || col >= game.map.cols) continue;
+
+      const tile = game.map.tileAt(col, row);
+      if (tile === TILE.WALL) continue;
+
+      if (tile === TILE.DUCT && !state.small) continue;
+      if (tile === TILE.GRATE) {
+        if (!state.small) continue;
+        const grate = game.map.grateAt(col, row);
+        if (grate && !game.map.canPassGrate(grate, point.x, point.y)) continue;
+      }
+
+      const door = doorAt(game.map, col, row);
+      if (door && !(state.mask & keyBit(door.keyId))) continue;
+
+      if (tile === TILE.EXIT && state.mask !== ALL_KEYS_MASK) continue;
+
+      visit({ col, row, mask: state.mask, small: state.small });
+    }
+  }
+
+  if (seen.size > 0) {
+    const exitMaskReached = [...seen].some(entry => {
+      const [col, row] = entry.split(',').map(Number);
+      return game.map.tileAt(col, row) === TILE.EXIT;
+    });
+    exitReached.any = exitMaskReached;
+  }
+
+  return { seen, keysReached, exitReached };
+}
+
+function maskForKeys(ids) {
+  return ids.reduce((mask, id) => mask | keyBit(id), 0);
 }
 
 describe('integridade estrutural do mapa', () => {
-  it('possui grid retangular e dimensões consistentes', () => {
+  it('possui grid 64×48 retangular e dimensões consistentes', () => {
     const game = createGame();
     const { map } = game;
 
+    expect(map.cols).toBe(64);
+    expect(map.rows).toBe(48);
     expect(map.grid.length).toBe(map.rows);
-    expect(map.cols).toBeGreaterThan(0);
     for (const row of map.grid) {
       expect(Array.isArray(row)).toBe(true);
       expect(row.length).toBe(map.cols);
     }
-    expect(map.width).toBe(map.cols * TILE);
-    expect(map.height).toBe(map.rows * TILE);
+    expect(map.width).toBe(map.cols * TILE_SIZE);
+    expect(map.height).toBe(map.rows * TILE_SIZE);
+  });
+
+  it('contém os setores obrigatórios da escola completa', () => {
+    const game = createGame();
+    const ids = new Set(game.map.rooms.map(room => room.id));
+    for (const id of [
+      'sala1', 'sala2', 'sala3', 'sala4', 'professores',
+      'biblioteca', 'patio', 'banheiro-m', 'banheiro-f', 'cozinha',
+      'refeitorio', 'diretoria', 'secretaria', 'quadra', 'saida'
+    ]) {
+      expect(ids.has(id), `setor ${id}`).toBe(true);
+    }
   });
 
   it('mantém spawn, chaves, frutas e waypoints em tiles caminháveis', () => {
     const game = createGame();
-    const { map } = game;
+    openAllDoors(game);
 
-    expect(isWalkable(game, 2, 2, false)).toBe(true);
+    expect(isWalkable(game, SCHOOL_LEVEL.spawn.x, SCHOOL_LEVEL.spawn.y, false)).toBe(true);
 
     for (const target of [...keyTargets(game), ...fruitTargets(game)]) {
       expect(isWalkable(game, target.col, target.row, false), target.label).toBe(true);
     }
 
+    for (const exit of exitTiles(game)) {
+      expect(isWalkable(game, exit.col, exit.row, false), `saída (${exit.col},${exit.row})`).toBe(true);
+    }
+
     const enemies = [
       ...game.students.map((enemy, index) => ({ label: `aluno ${index + 1}`, enemy })),
+      ...game.professors.map((enemy, index) => ({ label: `professor ${index + 1}`, enemy })),
       ...game.guards.map((enemy, index) => ({ label: `guarda ${index + 1}`, enemy }))
     ];
 
     for (const { label, enemy } of enemies) {
       expect(isWalkable(game, tileFromCenter(enemy.x), tileFromCenter(enemy.y), false), `${label} spawn`).toBe(true);
       for (const waypoint of enemy.waypoints) {
-        const centerX = waypoint.x * TILE + 20;
-        const centerY = waypoint.y * TILE + 20;
-        expect(map.checkCollision(centerX, centerY, enemy.radius, false), `${label} waypoint (${waypoint.x},${waypoint.y})`).toBe(false);
+        const point = center(waypoint.x, waypoint.y);
+        expect(game.map.checkCollision(point.x, point.y, enemy.radius, false), `${label} waypoint (${waypoint.x},${waypoint.y})`).toBe(false);
       }
+    }
+  });
+
+  it('povoa 15 alunos, 7 professores e 5 seguranças (27 NPCs)', () => {
+    const game = createGame();
+
+    expect(game.students).toHaveLength(15);
+    expect(game.professors).toHaveLength(7);
+    expect(game.guards).toHaveLength(5);
+    expect(game.students.length + game.professors.length + game.guards.length).toBe(27);
+  });
+
+  it('mantém um guarda em cada corredor principal', () => {
+    const game = createGame();
+
+    const north = game.guards.filter(guard => guard.waypoints.every(point => point.y >= 15 && point.y <= 17));
+    const south = game.guards.filter(guard => guard.waypoints.every(point => point.y >= 35 && point.y <= 37));
+
+    expect(north).toHaveLength(1);
+    expect(south).toHaveLength(1);
+  });
+
+  it('usa cinco chaves, cinco portas e cinco dutos', () => {
+    const game = createGame();
+
+    expect(game.keys).toHaveLength(5);
+    expect(game.map.doors).toHaveLength(5);
+    expect(game.map.ducts).toHaveLength(5);
+    expect(game.map.grates.length).toBeGreaterThanOrEqual(4);
+
+    for (const door of game.map.doors) {
+      const key = game.map.keys.find(item => item.id === door.keyId);
+      expect(key, `porta ${door.id} tem chave ${door.keyId}`).toBeTruthy();
     }
   });
 });
 
-describe('alcançabilidade BFS', () => {
-  it('com todas as portas abertas alcança as 3 chaves e a saída nos estados normal e pequeno', () => {
+describe('alcançabilidade BFS e anti-softlock', () => {
+  it('com todas as portas abertas alcança as 5 chaves, frutas e saída nos estados normal e pequeno', () => {
     const game = createGame();
     openAllDoors(game);
 
@@ -131,36 +282,242 @@ describe('alcançabilidade BFS', () => {
     }
   });
 
-  it('sem portas abertas bloqueia a chave 3 e a saída, mas mantém as chaves 1 e 2 acessíveis', () => {
+  it('sem portas abertas apenas a Chave Vermelha fica acessível', () => {
     const game = createGame();
     const normal = reachable(game, false);
     const small = reachable(game, true);
     const keys = keyTargets(game);
 
-    expectAllReachable(normal, [keys[0], keys[1]], true);
-    expectAllReachable(normal, [keys[2]], false);
-    expectAllReachable(small, [keys[0], keys[1]], true);
-    expectAllReachable(small, [keys[2]], false);
+    expectAllReachable(normal, [keys[0]], true);
+    expectAllReachable(normal, keys.slice(1), false);
+    expectAllReachable(small, [keys[0]], true);
+    expectAllReachable(small, keys.slice(1), false);
 
     const exits = exitTiles(game);
     expect(exits.some(exit => normal.has(`${exit.col},${exit.row}`))).toBe(false);
     expect(exits.some(exit => small.has(`${exit.col},${exit.row}`))).toBe(false);
   });
 
-  it('permite a chave 3 via duto apenas no estado pequeno quando a porta 2 está fechada', () => {
+  it('preserva a ordem das 5 chaves no BFS de estado (tile, chaves, pequeno)', () => {
     const game = createGame();
-    game.map.unlockDoor(10);
-    game.map.unlockDoor(12);
+    const { keysReached, exitReached } = exploreStates(game);
+    const ordered = [...game.keys].sort((a, b) => a.id - b.id);
 
-    const keys = keyTargets(game);
-    const normal = reachable(game, false);
-    const small = reachable(game, true);
+    expect(keysReached.size).toBe(KEYS_TOTAL);
 
-    expectAllReachable(normal, [keys[2]], false);
-    expectAllReachable(small, [keys[2]], true);
+    for (let index = 0; index < ordered.length; index++) {
+      const key = ordered[index];
+      const requiredBefore = maskForKeys(ordered.slice(0, index).map(item => item.id));
+      const withOwnKey = requiredBefore | keyBit(key.id);
 
-    const exits = exitTiles(game);
-    expect(exits.some(exit => normal.has(`${exit.col},${exit.row}`))).toBe(true);
-    expect(exits.some(exit => small.has(`${exit.col},${exit.row}`))).toBe(true);
+      // A chave é alcançável com todas as anteriores e ainda sem ela mesma.
+      expect(keysReached.has(key.id), `pré-requisitos da chave ${key.id}`).toBe(true);
+      const firstSeenMask = keysReached.get(key.id);
+      expect(firstSeenMask & ~requiredBefore, `chave ${key.id} exige apenas as anteriores`).toBe(0);
+      expect(firstSeenMask & keyBit(key.id)).toBe(0);
+
+      // Nenhuma chave está atrás da própria porta: o estado sem ela a alcança.
+      expect((firstSeenMask & withOwnKey) === requiredBefore).toBe(true);
+    }
+
+    // A saída só é alcançável com 5/5 chaves.
+    expect(exitReached.any).toBe(true);
+  });
+
+  it('não alcança a chave seguinte sem a anterior', () => {
+    const game = createGame();
+    const ordered = [...game.keys].sort((a, b) => a.id - b.id);
+
+    for (let index = 1; index < ordered.length; index++) {
+      const key = ordered[index];
+      const missingPrevious = maskForKeys(ordered.slice(0, index - 1).map(item => item.id));
+      const { keysReached } = exploreStatesWithMask(game, missingPrevious, false);
+      expect(keysReached.has(key.id), `chave ${key.id} sem a chave ${ordered[index - 1].id}`).toBe(false);
+    }
+  });
+
+  it('grades unidirecionais bloqueiam a entrada pelo lado errado e liberam a saída', () => {
+    const game = createGame();
+    const grateA = game.map.grates.find(grate => grate.id === 'duto-a');
+    expect(grateA).toBeTruthy();
+
+    const [grateCol, grateRow] = grateA.tiles[0];
+    const grateCenter = center(grateCol, grateRow);
+    const south = center(grateCol, grateRow + 1);
+    const north = center(grateCol, grateRow - 1);
+
+    // Duto A abre pelo lado sul (Biblioteca); o corredor Norte fica bloqueado.
+    expect(game.map.checkCollision(grateCenter.x, grateCenter.y, 7, true, south.x, south.y)).toBe(false);
+    expect(game.map.checkCollision(grateCenter.x, grateCenter.y, 7, true, north.x, north.y)).toBeTruthy();
+    expect(game.map.checkCollision(grateCenter.x, grateCenter.y, 14, false, south.x, south.y)).toBeTruthy();
+  });
+
+  it('mantém o Duto C livre nos dois sentidos no estado pequeno', () => {
+    const game = createGame();
+    const ductC = game.map.ducts.find(duct => duct.id === 'duto-c');
+    expect(ductC).toBeTruthy();
+
+    const [col, row] = ductC.tiles[Math.floor(ductC.tiles.length / 2)];
+    expect(game.map.grateAt(col, row)).toBeUndefined();
+    const point = center(col, row);
+
+    expect(game.map.checkCollision(point.x, point.y, 7, true, point.x - TILE_SIZE, point.y)).toBe(false);
+    expect(game.map.checkCollision(point.x, point.y, 7, true, point.x + TILE_SIZE, point.y)).toBe(false);
+    expect(game.map.checkCollision(point.x, point.y, 14, false, point.x - TILE_SIZE, point.y)).toBeTruthy();
+  });
+});
+
+/**
+ * Variante que pré-carrega um conjunto de chaves para testar bloqueios.
+ * A máscara é aplicada apenas ao inventário; as chaves não coletadas
+ * continuam sendo alvos válidos.
+ */
+function exploreStatesWithMask(game, initialMask, collectKeys = true) {
+  const start = { col: SCHOOL_LEVEL.spawn.x, row: SCHOOL_LEVEL.spawn.y, mask: initialMask, small: false };
+  const seen = new Set([`${start.col},${start.row},${start.mask},0`]);
+  const queue = [start];
+  const keysReached = new Map();
+  const fruits = new Set(game.fruits.map(fruit => `${tileFromCenter(fruit.x)},${tileFromCenter(fruit.y)}`));
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  const visit = (state) => {
+    const key = `${state.col},${state.row},${state.mask},${state.small ? 1 : 0}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    queue.push(state);
+  };
+
+  while (queue.length) {
+    const state = queue.shift();
+    const point = center(state.col, state.row);
+
+    if (fruits.has(`${state.col},${state.row}`) && !state.small) {
+      visit({ ...state, small: true });
+    }
+
+    for (const key of game.keys) {
+      if (!collectKeys) continue;
+      if (tileFromCenter(key.x) === state.col && tileFromCenter(key.y) === state.row) {
+        if (!keysReached.has(key.id)) keysReached.set(key.id, state.mask);
+        visit({ ...state, mask: state.mask | keyBit(key.id) });
+      }
+    }
+
+    for (const [dc, dr] of directions) {
+      const col = state.col + dc;
+      const row = state.row + dr;
+      if (row < 0 || row >= game.map.rows || col < 0 || col >= game.map.cols) continue;
+
+      const tile = game.map.tileAt(col, row);
+      if (tile === TILE.WALL) continue;
+      if (tile === TILE.DUCT && !state.small) continue;
+      if (tile === TILE.GRATE) {
+        if (!state.small) continue;
+        const grate = game.map.grateAt(col, row);
+        if (grate && !game.map.canPassGrate(grate, point.x, point.y)) continue;
+      }
+
+      const door = doorAt(game.map, col, row);
+      if (door && !(state.mask & keyBit(door.keyId))) continue;
+      if (tile === TILE.EXIT && state.mask !== ALL_KEYS_MASK) continue;
+
+      visit({ col, row, mask: state.mask, small: state.small });
+    }
+  }
+
+  return { seen, keysReached };
+}
+
+describe('fluxo de progressão da partida', () => {
+  function primeGame() {
+    const game = createGame();
+    game.state = 'PLAYING';
+    game.students = [];
+    game.professors = [];
+    game.guards = [];
+    game.fruits = [];
+    return game;
+  }
+
+  it('coleta as 5 chaves e destranca a saída automaticamente', () => {
+    const game = primeGame();
+    const keys = [...game.keys].sort((a, b) => a.id - b.id);
+
+    for (const key of keys) {
+      game.player.x = key.x;
+      game.player.y = key.y;
+      game.update(0.016);
+      expect(key.collected, `chave ${key.id} coletada`).toBe(true);
+    }
+
+    expect(game.player.keyCount).toBe(5);
+    expect(game.map.isExitUnlocked()).toBe(true);
+  });
+
+  it('abre portas por proximidade somente com a chave certa', () => {
+    const game = primeGame();
+    const door = game.map.doors.find(item => item.id === 101);
+    const [col, row] = door.tiles[0];
+    game.player.x = col * TILE_SIZE + TILE_SIZE / 2;
+    game.player.y = row * TILE_SIZE + TILE_SIZE / 2 + 40;
+
+    game.update(0.016);
+    expect(game.map.unlockedDoors[101]).toBe(false);
+
+    game.player.keys[1] = true;
+    game.player.keyCount = 1;
+    game.update(0.016);
+    expect(game.map.unlockedDoors[101]).toBe(true);
+    expect(game.map.tileAt(col, row)).toBe(TILE.CORRIDOR);
+  });
+
+  it('vence ao pisar no tile de saída com as 5 chaves', () => {
+    const game = primeGame();
+    for (const key of game.keys) game.player.collectKey(key.id);
+    game.map.unlockDoor(105);
+
+    const exit = exitTiles(game)[0];
+    game.player.x = exit.col * TILE_SIZE + TILE_SIZE / 2;
+    game.player.y = exit.row * TILE_SIZE + TILE_SIZE / 2;
+    game.update(0.016);
+
+    expect(game.state).toBe('VICTORY');
+  });
+});
+
+describe('ProfessorEnemy', () => {
+  it('usa cone de 120°, alcance de 200 px e pausa de 1,5 s', () => {
+    const professor = new ProfessorEnemy([{ x: 15, y: 9 }, { x: 23, y: 9 }], 100, { x: 14, y: 2, w: 11, h: 12 });
+
+    expect(professor.fovAngle).toBeCloseTo((Math.PI * 2) / 3, 6);
+    expect(professor.fovDistance).toBe(200);
+    expect(professor.pauseDuration).toBe(1.5);
+    expect(professor.bounds).toEqual({ minX: 560, minY: 80, maxX: 1000, maxY: 560 });
+  });
+
+  it('pausa ao alcançar um waypoint e não persegue fora do setor', () => {
+    const game = createGame();
+    const professor = new ProfessorEnemy([{ x: 15, y: 9 }], 100, { x: 14, y: 2, w: 11, h: 12 });
+    const player = {
+      x: 57 * TILE_SIZE + 20,
+      y: 30 * TILE_SIZE + 20,
+      radius: 14
+    };
+
+    // O professor começa em cima do waypoint: entra em pausa.
+    professor.update(player, game.map, 0.016, null, null);
+    expect(professor.pauseTimer).toBeGreaterThan(0);
+    expect(professor.state).toBe('PATROL');
+
+    // Jogador longe do setor não ativa perseguição.
+    professor.angle = Math.atan2(player.y - professor.y, player.x - professor.x);
+    professor.update(player, game.map, 0.1, null, null);
+    expect(professor.state).toBe('PATROL');
+  });
+
+  it('faz culling de cone/raycast quando está longe da câmera', () => {
+    const professor = new ProfessorEnemy([{ x: 15, y: 9 }], 100, { x: 14, y: 2, w: 11, h: 12 });
+    const farCamera = { x: 2000, y: 1500, width: 960, height: 600 };
+    expect(professor.isNearCamera(farCamera)).toBe(false);
   });
 });

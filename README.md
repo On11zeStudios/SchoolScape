@@ -4,12 +4,13 @@ Jogo 2D de fuga escolar em **HTML5 Canvas + JavaScript vanilla**, sem engine, bu
 
 ## 🎯 Como funciona
 
-O objetivo é **coletar as 3 chaves**, destravar a porta de saída e alcançar a área de saída. O jogo não tem vidas: qualquer contato com um aluno ou segurança encerra a partida imediatamente.
+O objetivo é **coletar as 5 chaves**, destravar as portas em cadeia e alcançar a saída principal da escola. O jogo não tem vidas: qualquer contato com um aluno, professor ou segurança encerra a partida imediatamente.
 
-- **3 chaves:** vermelha, azul e dourada. Cada porta intermediária abre ao se aproximar com a chave correspondente.
+- **Mapa 64 × 48:** salas 1–4, Sala dos Professores, Biblioteca, Pátio, Banheiros, Cozinha, Refeitório, Diretoria, Secretaria, Quadra e Saída Principal.
+- **5 chaves:** Vermelha, Azul, Verde, Dourada e Crachá Master. O HUD mostra os cinco slots coloridos e cada porta informa qual chave a abre.
 - **Frutas de encolhimento:** deixam o jogador pequeno por 10 segundos. A fruta consumida reaparece após 15 segundos.
-- **Dutos:** só podem ser atravessados no estado pequeno. Ao voltar ao tamanho normal dentro de um duto, o jogador é reposicionado no ponto livre mais próximo.
-- **Inimigos:** alunos patrulham waypoints; seguranças patrulham e perseguem quando o jogador entra no cone de visão. Paredes bloqueiam a visão.
+- **Dutos e grades:** dutos só podem ser atravessados no estado pequeno. Algumas grades são unidirecionais e só permitem entrar pelo lado liberado, embora sempre deixem sair.
+- **Inimigos:** alunos patrulham waypoints; professores pausam nos waypoints e enxergam em um cone de 120°/200 px dentro do próprio setor; seguranças perseguem o jogador no cone de visão. Paredes bloqueiam a visão.
 - **Iluminação:** o jogador carrega uma área de visão; o restante do mapa permanece escurecido.
 
 ## 🕹️ Controles
@@ -46,6 +47,7 @@ school-escape/
 ├── css/
 │   └── style.css
 ├── js/
+│   ├── level-data.js
 │   ├── map.js
 │   ├── player.js
 │   ├── items.js
@@ -68,10 +70,11 @@ school-escape/
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `js/map.js` | Grid, tiles, colisão, portas e decorações. |
+| `js/level-data.js` | Grid 64 × 48, setores, portas, chaves, dutos, frutas e spawns de NPCs. |
+| `js/map.js` | Motor do mapa: colisão, portas, grades, decorações e renderização. |
 | `js/player.js` | Jogador, movimento, inventário, shrink e saída de dutos. |
 | `js/items.js` | Chaves, frutas e partículas. |
-| `js/enemies.js` | Alunos patrulhadores e seguranças com cone de visão. |
+| `js/enemies.js` | Alunos patrulhadores, professores com cone amplo e seguranças com lanterna. |
 | `js/game.js` | Loop, estados, input, câmera, HUD, reset, fim de partida e iluminação. |
 | `js/main.js` | Bootstrap do jogo no `DOMContentLoaded`. |
 
@@ -99,7 +102,7 @@ npm test
 
 - `npm run lint`: verifica sintaxe dos JS, proíbe `debugger`/`console.log` de produção e confere os scripts referenciados no HTML.
 - `npm run typecheck`: roda `tsc --noEmit --allowJs --checkJs` com os contratos JSDoc.
-- `npm test`: roda os testes Vitest de integridade do mapa, waypoints e alcançabilidade BFS.
+- `npm test`: roda os testes Vitest de integridade do mapa 64 × 48, waypoints dos 27 NPCs, professor, grades unidirecionais e alcançabilidade BFS de estado `(tile, chaves, pequeno)`.
 
 A documentação detalhada fica em [`docs/requirements.md`](docs/requirements.md), [`docs/architecture.md`](docs/architecture.md) e [`docs/checklist.md`](docs/checklist.md).
 

@@ -6,9 +6,12 @@ const DESIGN_WIDTH = 960;
 const DESIGN_HEIGHT = 600;
 
 const PLAYER_SPAWN = {
-    x: 2 * 40 + 20,
-    y: 2 * 40 + 20
+    x: SCHOOL_LEVEL.spawn.x * TILE_SIZE + TILE_SIZE / 2,
+    y: SCHOOL_LEVEL.spawn.y * TILE_SIZE + TILE_SIZE / 2
 };
+
+const TOTAL_KEYS = SCHOOL_LEVEL.keys.length;
+const EXIT_DOOR_ID = 105;
 
 // Códigos físicos de tecla: independem do layout do teclado.
 const MOVEMENT_CODES = new Set([
@@ -197,6 +200,10 @@ class Game {
         this.victoryScreen = document.getElementById('victory-screen');
         this.hud = document.getElementById('hud');
         this.keysCountEl = document.getElementById('keys-count');
+        this.keySlotEls = SCHOOL_LEVEL.keys.map(key => ({
+            id: key.id,
+            el: document.getElementById('key-slot-' + key.id)
+        })).filter(entry => entry.el);
         this.fruitStatusEl = document.getElementById('fruit-status');
         this.fruitBarEl = document.getElementById('fruit-bar');
         this.gameTimeEl = document.getElementById('game-time');
@@ -276,8 +283,10 @@ class Game {
 
         this.keys = this.createKeys();
         this.fruits = this.createFruits();
-        this.students = this.createStudents();
-        this.guards = this.createGuards();
+        this.students = [];
+        this.professors = [];
+        this.guards = [];
+        this.spawnEnemies();
 
         this.camera = {
             x: 0,
@@ -320,42 +329,66 @@ class Game {
 
     /** @returns {KeyItem[]} */
     createKeys() {
-        return [
-            new KeyItem(10, 15, 3, '#ef4444'),  // Chave Vermelha - Sala 2
-            new KeyItem(11, 35, 6, '#3b82f6'),  // Chave Azul - Sala 3
-            new KeyItem(12, 20, 18, '#eab308')  // Chave Dourada - Secretaria
-        ];
+        return SCHOOL_LEVEL.keys.map(key =>
+            new KeyItem(key.id, key.tileX, key.tileY, key.color)
+        );
     }
 
     /** @returns {FruitItem[]} */
     createFruits() {
-        return [
-            new FruitItem(18, 10), // Corredor central
-            new FruitItem(15, 20)  // Interior da secretaria (saída de emergência)
-        ];
+        return SCHOOL_LEVEL.fruits.map(fruit =>
+            new FruitItem(fruit.tileX, fruit.tileY)
+        );
     }
 
-    /** @returns {StudentEnemy[]} */
-    createStudents() {
-        return [
-            new StudentEnemy([{ x: 2, y: 1 }, { x: 7, y: 1 }], 132),       // Sala 1
-            new StudentEnemy([{ x: 12, y: 1 }, { x: 17, y: 1 }], 120),     // Sala 2
-            new StudentEnemy([{ x: 22, y: 1 }, { x: 28, y: 1 }], 138),     // Sala 3
-            new StudentEnemy([{ x: 2, y: 6 }, { x: 7, y: 6 }], 108),       // Sala 1 (corredor inferior)
-            new StudentEnemy([{ x: 12, y: 6 }, { x: 17, y: 6 }], 126),     // Sala 2 (corredor inferior)
-            new StudentEnemy([{ x: 22, y: 6 }, { x: 28, y: 6 }], 114)      // Sala 3 (corredor inferior)
-        ];
+    /** Cria os 27 NPCs a partir do descritor do nível. */
+    spawnEnemies() {
+        for (const spawn of SCHOOL_LEVEL.enemies) {
+            if (spawn.type === 'student') {
+                this.students.push(new StudentEnemy(spawn.waypoints, spawn.speed));
+            } else if (spawn.type === 'professor') {
+                this.professors.push(new ProfessorEnemy(spawn.waypoints, spawn.speed, spawn.sector));
+            } else if (spawn.type === 'guard') {
+                this.guards.push(new SecurityGuard(spawn.waypoints, spawn.speed));
+            }
+        }
     }
 
-    /** @returns {SecurityGuard[]} */
-    createGuards() {
-        return [
-            new SecurityGuard([{ x: 2, y: 10 }, { x: 37, y: 10 }], 108),              // Corredor principal
-            new SecurityGuard([{ x: 2, y: 11 }, { x: 15, y: 11 }], 120),              // Corredor esquerdo
-            new SecurityGuard([{ x: 20, y: 11 }, { x: 37, y: 11 }], 120),             // Corredor direito
-            new SecurityGuard([{ x: 2, y: 18 }, { x: 8, y: 18 }, { x: 8, y: 15 }], 114), // Biblioteca esquerda
-            new SecurityGuard([{ x: 28, y: 18 }, { x: 37, y: 18 }, { x: 37, y: 15 }], 126) // Salão da saída
-        ];
+    /**
+     * @param {number} keyId
+     * @returns {typeof SCHOOL_LEVEL.keys[number]|undefined}
+     */
+    keyDefinition(keyId) {
+        return SCHOOL_LEVEL.keys.find(key => key.id === keyId);
+    }
+
+    /** @param {number} doorId @param {number} [margin] */
+    isNearDoor(doorId, margin = 56) {
+        const door = this.map.doors.find(item => item.id === doorId);
+        if (!door) return false;
+        return door.tiles.some(([col, row]) => {
+            const x = col * TILE_SIZE + TILE_SIZE / 2;
+            const y = row * TILE_SIZE + TILE_SIZE / 2;
+            return Math.hypot(this.player.x - x, this.player.y - y) < margin;
+        });
+    }
+
+    /** Abre a porta de saída quando as 5 chaves foram coletadas. */
+    unlockExitIfComplete() {
+        if (this.player.keyCount < TOTAL_KEYS || this.map.isExitUnlocked()) return;
+        this.map.unlockDoor(EXIT_DOOR_ID);
+        this.audio.playDoorUnlockSound();
+        const door = this.map.doors.find(item => item.id === EXIT_DOOR_ID);
+        if (door) {
+            for (const [col, row] of door.tiles) {
+                this.particleSystem.addPickupBurst(
+                    col * TILE_SIZE + TILE_SIZE / 2,
+                    row * TILE_SIZE + TILE_SIZE / 2,
+                    '#10b981'
+                );
+            }
+        }
+        this.showNotification('🚪 As 5 chaves destrancaram a Saída Principal!', 4000);
     }
 
     /** Centraliza a câmera no spawn respeitando os limites do mapa. */
@@ -444,45 +477,47 @@ class Game {
                 this.audio.playKeySound();
                 this.particleSystem.addPickupBurst(k.x, k.y, k.color);
 
-                if (this.player.keyCount === 3) {
-                    this.showNotification("🔑 A porta de saída foi desbloqueada!", 4000);
-                    this.map.unlockDoor(12);
-                    this.audio.playDoorUnlockSound();
-                    this.particleSystem.addPickupBurst(34 * 40 + 20, 24 * 40 + 20, '#10b981');
-                    this.particleSystem.addPickupBurst(35 * 40 + 20, 24 * 40 + 20, '#10b981');
+                const keyDef = this.keyDefinition(k.id);
+                if (keyDef) {
+                    this.showNotification(`🔑 ${keyDef.name} coletada! Abre: ${keyDef.opens}.`, 4000);
                 }
 
+                this.unlockExitIfComplete();
                 this.updateHUD();
             }
         });
 
-        [10, 11].forEach(doorId => {
-            if (this.player.keys[doorId] && !this.map.unlockedDoors[doorId]) {
-                for (let r = 0; r < this.map.rows; r++) {
-                    if (!this.map.grid[r]) continue;
-                    for (let c = 0; c < this.map.cols; c++) {
-                        if (this.map.grid[r][c] === doorId) {
-                            const doorX = c * 40 + 20;
-                            const doorY = r * 40 + 20;
-                            if (Math.hypot(this.player.x - doorX, this.player.y - doorY) < 50) {
-                                this.map.unlockDoor(doorId);
-                                this.audio.playDoorUnlockSound();
-                                this.particleSystem.addPickupBurst(doorX, doorY, '#fbbf24');
-                            }
-                        }
-                    }
-                }
-            }
-        });
+        for (const door of this.map.doors) {
+            if (this.map.unlockedDoors[door.id] || door.isExit) continue;
 
-        if (!this.map.unlockedDoors[12] && this.player.keyCount < 3) {
-            const exitDoorX = 34.5 * 40;
-            const exitDoorY = 24 * 40 + 20;
-            if (Math.hypot(this.player.x - exitDoorX, this.player.y - exitDoorY) < 55) {
+            if (this.player.keys[door.keyId]) {
+                if (!this.isNearDoor(door.id)) continue;
+                this.map.unlockDoor(door.id);
+                this.audio.playDoorUnlockSound();
+                const keyDef = this.keyDefinition(door.keyId);
+                const color = keyDef ? keyDef.color : '#fbbf24';
+                for (const [col, row] of door.tiles) {
+                    this.particleSystem.addPickupBurst(
+                        col * TILE_SIZE + TILE_SIZE / 2,
+                        row * TILE_SIZE + TILE_SIZE / 2,
+                        color
+                    );
+                }
+                this.showNotification(`🚪 Porta aberta: ${door.name}!`, 3000);
+            } else if (this.isNearDoor(door.id)) {
                 if (!this.lastLockNotify || Date.now() - this.lastLockNotify > 3000) {
                     this.lastLockNotify = Date.now();
-                    this.showNotification("🔒 Saída Trancada! Colete as 3 chaves pela escola.", 2500);
+                    const keyDef = this.keyDefinition(door.keyId);
+                    const keyName = keyDef ? keyDef.name : 'chave correta';
+                    this.showNotification(`🔒 ${door.name} trancada. Precisa da ${keyName}.`, 2800);
                 }
+            }
+        }
+
+        if (!this.map.isExitUnlocked() && this.isNearDoor(EXIT_DOOR_ID, 60)) {
+            if (!this.lastLockNotify || Date.now() - this.lastLockNotify > 3000) {
+                this.lastLockNotify = Date.now();
+                this.showNotification('🔒 Saída Principal trancada. Colete as 5 chaves da escola.', 2800);
             }
         }
 
@@ -505,6 +540,14 @@ class Game {
             }
         }
 
+        for (const p of this.professors) {
+            p.update(this.player, this.map, dt, () => this.audio.playAlertSound(), this.camera);
+            if (Math.hypot(this.player.x - p.x, this.player.y - p.y) < (this.player.radius + p.radius)) {
+                this.finishRun('GAMEOVER');
+                return;
+            }
+        }
+
         for (const g of this.guards) {
             g.update(this.player, this.map, dt, () => this.audio.playAlertSound(), this.camera);
             if (Math.hypot(this.player.x - g.x, this.player.y - g.y) < (this.player.radius + g.radius)) {
@@ -515,9 +558,9 @@ class Game {
 
         this.particleSystem.update(dt);
 
-        const playerCol = Math.floor(this.player.x / 40);
-        const playerRow = Math.floor(this.player.y / 40);
-        if (this.map.grid[playerRow] && this.map.grid[playerRow][playerCol] === 99) {
+        const playerCol = Math.floor(this.player.x / TILE_SIZE);
+        const playerRow = Math.floor(this.player.y / TILE_SIZE);
+        if (this.map.isExitUnlocked() && this.map.tileAt(playerCol, playerRow) === TILE.EXIT) {
             this.finishRun('VICTORY');
             return;
         }
@@ -545,9 +588,12 @@ class Game {
     }
 
     updateHUD() {
-        const keyText = `${this.player.keyCount}/3`;
+        const keyText = `${this.player.keyCount}/${TOTAL_KEYS}`;
         if (this.hudCache.keyText !== keyText) {
-            this.keysCountEl.innerText = keyText;
+            if (this.keysCountEl) this.keysCountEl.innerText = keyText;
+            for (const slot of this.keySlotEls) {
+                slot.el.classList.toggle('collected', this.player.keys[slot.id] === true);
+            }
             this.hudCache.keyText = keyText;
         }
 
@@ -615,9 +661,17 @@ class Game {
                 g.drawFlashlightCone(this.ctx, this.map);
             }
         });
+        this.professors.forEach(p => {
+            if (this.isInCameraView(p.x, p.y, p.fovDistance)) {
+                p.drawFlashlightCone(this.ctx, this.map);
+            }
+        });
 
         this.students.forEach(s => {
             if (this.isInCameraView(s.x, s.y, 40)) s.draw(this.ctx);
+        });
+        this.professors.forEach(p => {
+            if (this.isInCameraView(p.x, p.y, 40)) p.draw(this.ctx);
         });
         this.guards.forEach(g => {
             if (this.isInCameraView(g.x, g.y, 40)) g.draw(this.ctx);

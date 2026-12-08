@@ -2,7 +2,7 @@
 
 ## 1. Visão de alto nível
 
-O projeto é uma aplicação estática: `index.html` carrega seis scripts clássicos na ordem `map.js → player.js → items.js → enemies.js → game.js → main.js`. As classes ficam no escopo global; não há bundler, framework ou dependência de runtime.
+O projeto é uma aplicação estática: `index.html` carrega sete scripts clássicos na ordem `level-data.js → map.js → player.js → items.js → enemies.js → game.js → main.js`. As classes ficam no escopo global; não há bundler, framework ou dependência de runtime.
 
 ```text
 index.html
@@ -10,12 +10,13 @@ index.html
 ├── assets/favicon-32.png
 ├── assets/favicon-192.png
 └── js/
-    ├── map.js       # grid, colisão, portas, decorações
-    ├── player.js    # jogador, movimento, shrink, duto
-    ├── items.js     # chaves, frutas, partículas
-    ├── enemies.js   # alunos e seguranças
-    ├── game.js      # loop, estados, input, câmera, HUD, lighting
-    └── main.js      # bootstrap no DOMContentLoaded
+    ├── level-data.js # grid 64×48, setores, portas, chaves, dutos e NPCs
+    ├── map.js        # motor: colisão, portas, grades, decorações
+    ├── player.js     # jogador, movimento, shrink, duto
+    ├── items.js      # chaves, frutas, partículas
+    ├── enemies.js    # alunos, professores e seguranças
+    ├── game.js       # loop, estados, input, câmera, HUD, lighting
+    └── main.js       # bootstrap no DOMContentLoaded
 ```
 
 ## 2. Loop e estados
@@ -52,10 +53,11 @@ O flag `needsRender` cobre o primeiro frame, mudanças de resolução e transiç
 
 ## 5. Mapa e colisão
 
-`SchoolMap` mantém:
+`SchoolMap` recebe `SCHOOL_LEVEL` (de `level-data.js`) e mantém:
 
-- `grid`: matriz de tiles.
-- `unlockedDoors`: `{10, 11, 12}`.
+- `grid`: cópia mutável da matriz 64 × 48.
+- `unlockedDoors`: mapa de IDs `101`–`105`.
+- `unlockedGrates`: estado das grades (reservado para atalhos liberáveis).
 - `decorations`: elementos visuais sem colisão de gameplay.
 
 Tipos relevantes:
@@ -64,13 +66,15 @@ Tipos relevantes:
 |---|---|---|
 | `0` | corredor | livre |
 | `1` | parede | bloqueia |
-| `2`, `3` | salas iniciais | livre |
-| `4`, `5` | biblioteca/secretaria | livre |
+| `2` | sala de aula | livre |
+| `4`, `5` | biblioteca/escritórios | livre |
 | `6` | duto | bloqueia se normal; livre se pequeno |
-| `10`, `11` | portas | bloqueiam até coletar a chave |
-| `99` | saída | bloqueia até as 3 chaves |
+| `7` | grade unidirecional | só pequeno e apenas pelo lado liberado |
+| `8`, `9`, `10`, `11`, `12` | refeitório, quadra, banheiro, pátio, cozinha | livre |
+| `101`–`105` | portas nomeadas | bloqueiam até a chave correspondente |
+| `99` | saída | bloqueia até a Porta 5 ser destrancada |
 
-`checkCollision(x, y, radius, isSmall)` testa a bounding box do círculo contra os tiles e retorna `false` ou `{ col, row, tile }`.
+`checkCollision(x, y, radius, isSmall, originX, originY)` testa a bounding box do círculo contra os tiles e retorna `false` ou `{ col, row, tile }`. A origem é usada por `canPassGrate` para decidir de que lado o jogador tenta atravessar a grade.
 
 ## 6. Jogador, frutas e dutos
 
@@ -80,7 +84,7 @@ Tipos relevantes:
 - Ao expirar, `findFreeNormalPosition(map)` testa a posição atual e anéis crescentes ao redor até achar um ponto livre para o raio normal.
 - Isso evita o loop infinito de reset do timer e evita ficar preso dentro do duto.
 
-`FruitItem` é independente por instância: `collected`, `respawnTimer` e `respawnDelay = 15 s`. A sala 5 tem uma fruta interna em `(15, 20)` além da fruta do corredor em `(18, 10)`.
+`FruitItem` é independente por instância: `collected`, `respawnTimer` e `respawnDelay = 15 s`. A Escola Completa distribui 10 frutas por corredores e setores (salas, biblioteca, pátio, banheiros, refeitório, diretoria, secretaria, quadra e saída), garantindo fruta acessível antes de cada duto.
 
 ## 7. Inimigos
 
@@ -97,6 +101,14 @@ Tipos relevantes:
 - `isNearCamera(camera)` faz culling antes do raycast de visão.
 - `drawFlashlightCone` também é chamado apenas para guardas próximos da câmera.
 
+### Professor (`ProfessorEnemy`)
+
+- Patrulha os waypoints do próprio setor e pausa **1,5 s** em cada um.
+- Cone de visão de **120°** e **200 px**, sem lanterna; paredes bloqueiam.
+- A perseguição dura até 3 s após perder o jogador e é limitada pela bounding box do setor (`sector` em tiles vindo de `level-data.js`).
+- `isNearCamera` é consultado antes de qualquer raycast de visão; o cone só é desenhado se o professor estiver próximo da câmera.
+- Visual distinto: blazer vinho, gravata dourada, cabelo grisalho e óculos.
+
 Contato com qualquer inimigo chama `finishRun('GAMEOVER')` no mesmo frame.
 
 ## 8. Itens e partículas
@@ -107,12 +119,13 @@ Contato com qualquer inimigo chama `finishRun('GAMEOVER')` no mesmo frame.
 
 `updateHUD()` faz dirty check de:
 
-- texto de chaves (`0/3`…`3/3`);
+- texto de chaves (`0/5`…`5/5`);
+- classes `.collected` dos cinco slots coloridos (`key-slot-1`…`key-slot-5`);
 - texto de tempo (`MM:SS`, nunca negativo);
 - visibilidade do card de fruta;
 - percentual da barra de shrink.
 
-Somente valores alterados tocam o DOM.
+Somente valores alterados tocam o DOM. Toasts anunciam a chave coletada, a porta que ela abre e a saída destrancada em 5/5.
 
 ## 10. Renderização e iluminação
 
@@ -155,3 +168,192 @@ O canvas principal usa backing store `viewWidth * dpr` e transformação `setTra
 - `scripts/lint.js`: sintaxe via `node --check`, proíbe `debugger` e `console.log`, valida scripts referenciados no HTML.
 - `tsconfig.json`: `allowJs`, `checkJs`, `noEmit`, `lib DOM`.
 - `tests/`: Vitest + loader `node:vm` dos scripts clássicos, sem alterar a arquitetura vanilla.
+
+## 14. Planejamento — Ranking com backend JSON
+
+### 14.1 Estrutura prevista
+
+```text
+├── data/
+│   └── ranking.json          # criado em runtime pelo servidor
+├── js/
+│   ├── ranking.js            # cliente: modal, validação, fetch, fallback
+│   └── game.js               # chama Ranking.openVictory(...) em finishRun
+├── server/
+│   ├── index.js              # HTTP estático + API
+│   ├── ranking-store.js      # leitura, ordenação, escrita atômica
+│   └── validation.js         # regras compartilhadas de nome/tempo
+├── tests/
+│   ├── ranking.test.js       # unidade: validação, formatação, Top 10
+│   └── ranking-api.test.js   # integração com arquivo temporário
+└── index.html                # modal + templates
+```
+
+### 14.2 Fluxo cliente
+
+```text
+finishRun('VICTORY')
+  └─ Ranking.openVictory(gameTimeMs)
+       ├─ formata MM:SS.mmm
+       ├─ abre <dialog> acessível
+       ├─ submit → validar → POST /api/ranking
+       │    ├─ 201 → renderiza Top 10 com posição destacada
+       │    └─ falha → RankingLocal.save() + selo "Ranking local"
+       └─ skip → fecha e mantém overlay de vitória
+```
+
+- O cliente nunca calcula `id`, `date` nem `formattedTime` autoritativos; em modo servidor esses campos vêm da resposta.
+- O tempo enviado é arredondado para inteiro e limitado a 24 h.
+- O modal é um `<dialog>` com fallback CSS para navegadores antigos.
+- O jogo permanece em `VICTORY`; o modal não volta para `PLAYING`.
+
+### 14.3 Contrato e persistência
+
+```ts
+type RankingEntry = {
+  id: string;
+  name: string;
+  timeMs: number;
+  formattedTime: string;
+  date: string;
+};
+
+type RankingFile = {
+  version: 1;
+  updatedAt: string;
+  entries: RankingEntry[];
+};
+```
+
+- `ranking-store.js` mantém a lista em memória, ordena com `timeMs`, `date`, `name` e grava no máximo 1.000 entradas.
+- Escrita: `writeFile(tmp)` → `fsync` opcional → `rename(tmp, ranking.json)`.
+- Uma fila (`Promise` encadeada) serializa `POST`s concorrentes.
+- Leitura tolerante: arquivo ausente cria envelope vazio; JSON inválido é isolado em `ranking.json.bak` e recomeça vazio.
+
+### 14.4 API e servidor
+
+- `node:http` puro, sem dependências de runtime.
+- Roteamento manual: `GET /api/ranking`, `POST /api/ranking`, fallback para estáticos.
+- Limite de corpo de 1 KB, timeout de 5 s.
+- `Content-Type` obrigatório no `POST`; `Accept` preferencialmente JSON.
+- Estáticos com `path.normalize` + verificação de prefixo para bloquear traversal.
+- Cabeçalhos de segurança e `Cache-Control: no-store` na API.
+- Logs estruturados apenas em `stderr`; nunca logam o nome completo do jogador.
+
+### 14.5 Fallback local
+
+- `RankingLocal` encapsula `localStorage` com try/catch (modo privado pode lançar).
+- Mesmo contrato e mesmas validações do servidor.
+- Exportação via `Blob` com `URL.createObjectURL` e revogação após o download.
+- Importação futura valida `version`, `entries`, tamanho e schema antes de mesclar.
+
+### 14.6 Integração com o jogo
+
+- `js/ranking.js` é carregado depois de `game.js` e antes de `main.js`.
+- `finishRun('VICTORY')` chama `this.ranking?.openVictory(this.gameTime * 1000)`.
+- `resetRun()` fecha o modal e limpa o estado de envio.
+- O botão do HUD e `R` não podem reabrir o modal de uma vitória anterior.
+
+### 14.7 Estratégia de testes
+
+- Unidade: `sanitizeName`, `isValidName`, `formatTime`, `sortEntries`, `top10`, `mergeLocal`.
+- Integração: subir servidor em porta efêmera, usar `RANKING_FILE` temporário.
+- Casos: nome limítrofe (2/15/16), HTML, controle, tempo negativo, tempo fracionário, empate, 11 entradas, POST concorrente, JSON corrompido, arquivo ausente.
+- Teste de XSS: garantir que o DOM recebe texto e não elemento.
+
+## 15. Planejamento — Escola Completa
+
+### 15.1 Mapa orientado a dados (implementado)
+
+O grid e as entidades saíram do construtor e vivem em `js/level-data.js`. O motor permanece em `js/map.js`:
+
+```text
+js/
+├── level-data.js       # grid 64×48, setores, portas, dutos, spawns
+├── map.js              # motor: colisão, portas, grades, desenho
+├── enemies.js          # Aluno, Professor, Segurança
+├── game.js             # orquestração
+└── ranking.js          # planejado para a Entrega 1
+```
+
+Estrutura do descritor:
+
+```js
+const SCHOOL = {
+  cols: 64,
+  rows: 48,
+  grid: [...],
+  spawn: { x: 3, y: 4 },
+  rooms: [{ id: 'sala-1', name: 'Sala 1', rect: { x: 2, y: 2, w: 11, h: 12 } }],
+  doors: [{ id: 101, tiles: [[14, 8]], keyId: 1, autoOpen: false }],
+  keys: [{ id: 1, tile: [6, 6], name: 'Chave Vermelha' }],
+  ducts: [{ id: 'A', tiles: [[24, 8]], grate: 'biblioteca' }],
+  fruits: [[9, 5]],
+  enemies: [{ type: 'student', waypoints: [...] }]
+};
+```
+
+- `SchoolMap` passa a receber o descritor e expõe `tileAt`, `isWalkable`, `doors`, `rooms`.
+- Os IDs de porta saem da faixa dos tiles (`100+`) para não colidir com `0/1/2/…/99`.
+- `unlockDoor` consulta `doors` por ID, não varre o grid inteiro.
+- O grid continua sendo a fonte de verdade da colisão; o descritor só dá semântica.
+
+### 15.2 Tiles novos
+
+| Tile | Uso | Colisão |
+|---|---|---|
+| `6` | duto | só pequeno |
+| `7` | grade unidirecional | bloqueia do lado não liberado |
+| `99` | saída | só com 5 chaves |
+| `100+` | portas nomeadas | enquanto trancadas |
+
+- A grade unidirecional guarda `openFrom` (lado liberado) e é validada por testes de estado.
+- Dutos que cruzam uma porta de progressão usam grade liberada pelo lado já autorizado, funcionando apenas como atalho de volta (ex.: Duto D liberado pela Diretoria e Duto E liberado pela Secretaria).
+- Portas e grades têm representação visual própria e som de interação.
+
+### 15.3 Progressão e validação matemática
+
+- A progressão é modelada como grafo de estados `(tile, bitmaskChaves, isSmall)`.
+- Arestas: andar entre tiles caminháveis; atravessar porta se a chave correspondente estiver no bitmask; atravessar duto se `isSmall`; atravessar grade se o lado liberado já foi visitado.
+- O teste executa BFS a partir do spawn e prova que:
+  1. a chave 1 é alcançável;
+  2. após pegar a chave 1, a chave 2 é alcançável;
+  3. … até a chave 5;
+  4. a saída é alcançável com 5/5;
+  5. nenhuma combinação de portas abertas permite alcançar a chave seguinte sem a anterior (quando a hierarquia exigir).
+- O mesmo teste valida o caminho “pequeno” em cada etapa onde existir fruta alcançável.
+
+### 15.4 Comportamento dos NPCs
+
+```text
+Aluno      → patrulha waypoints, sem cone, contato = Game Over
+Professor  → patrulha com pausas de 1,5 s, cone 120°/200 px, leash de setor, persegue 3 s
+Segurança  → patrulha, cone 60°/190 px, persegue 4 s, estado CHASE
+```
+
+- Todos compartilham a interface `update(dt, map, player, camera)` e `draw(ctx)`.
+- O culling é feito antes de qualquer raycast.
+- Fora da câmera, NPCs acumulam `dt` e atualizam em 15 Hz.
+- Spawns e waypoints são declarados no descritor do mapa e validados pelo teste.
+
+### 15.5 Performance e memória
+
+- Sem pré-render integral do mapa em 64 × 48 (evita ~20 MB por camada em 1× e ~80 MB em 2×).
+- Desenho por tiles visíveis + cache de chunk opcional.
+- Buckets espaciais: `Map<sectorId, Enemy[]>` para consultas de vizinhança.
+- Limite de partículas e de textos.
+- Orçamento: 16,6 ms por frame; meta de 60 FPS com 27 NPCs.
+- Perfil sugerido: `performance.now()` em `update` e `render` atrás de flag de debug.
+
+### 15.6 Fases de implementação
+
+1. **Dados:** extrair o mapa atual para `maps/school.js` sem mudar comportamento.
+2. **Motor:** portas por ID, tiles nomeados, grade unidirecional.
+3. **Planta:** montar o grid 64 × 48 e validar setores.
+4. **Progressão:** 5 chaves, 5 portas e 5 dutos.
+5. **NPCs:** Professor + povoamento 27 NPCs.
+6. **Performance:** buckets, update reduzido e culling.
+7. **Testes:** BFS de estado e estresse de frame.
+8. **Docs:** checklist e README antes do merge.
+
+Status da Entrega A: fases 1–5 e 7 (BFS de estado) concluídas. Atualização em 15 Hz, buckets espaciais, cache de chunks e teste de estresse continuam pendentes.

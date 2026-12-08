@@ -5,6 +5,10 @@
 - [x] **P0 concluída:** timestep, velocidades por segundo, reset completo, saída/Sala 5, fim de partida centralizado, waypoints e iluminação offscreen.
 - [x] **P1 concluída:** input por `Set`/`code`, estados finais estáveis, otimizações de loop/HUD/culling, favicons, responsividade, documentação e tooling.
 - [x] **Higienização final concluída:** asset obsoleto removido, código morto removido e repositório Git inicializado.
+- [x] **P2.0 — Balanceamento histórico:** seguranças do corredor principal reduzidos de 3 para 1; substituído pelo balanceamento da Escola Completa.
+- [ ] **Entrega 1 — Ranking JSON:** planejamento aprovado, implementação pendente.
+- [x] **Entrega 2 (Entrega A) — Escola Completa implementada:** mapa 64 × 48, 5 chaves/portas/dutos, 27 NPCs, Professor, HUD e testes.
+- [ ] **Entrega 2 (parte B) — performance avançada:** update 15 Hz fora da câmera, buckets espaciais, chunks e teste de estresse pendentes.
 
 ## Gameplay e input
 
@@ -15,13 +19,18 @@
 - [x] `R` reinicia a partida.
 - [x] Botão 🔄 do HUD reinicia a partida.
 - [x] Botão 🔊 alterna o som.
-- [x] Game Over imediato ao tocar aluno ou segurança.
+- [x] Game Over imediato ao tocar aluno, professor ou segurança.
 - [x] Sem sistema de vidas/checkpoint.
-- [x] 3 chaves coletáveis e porta de saída desbloqueada ao completar 3/3.
+- [x] 5 chaves coletáveis (Vermelha, Azul, Verde, Dourada, Crachá Master).
+- [x] 5 portas por ID (`101`–`105`) abrem com a chave correspondente por proximidade.
+- [x] Porta 5/Saída destrancada automaticamente ao completar 5/5.
+- [x] HUD com cinco slots coloridos e contador `0/5`–`5/5`.
+- [x] Toast informa a chave coletada, a porta que ela abre e a saída destrancada.
 - [x] Frutas encolhem por 10 s e reaparecem após 15 s.
 - [x] Dutos só passam no estado pequeno.
+- [x] Grades unidirecionais bloqueiam entrada pelo lado errado e permitem saída.
 - [x] Fim do shrink dentro do duto libera o jogador sem loop infinito.
-- [x] Fruta interna na Sala 5 evita softlock.
+- [x] 10 frutas distribuídas para evitar softlock antes dos dutos.
 
 ## Render e performance
 
@@ -29,7 +38,8 @@
 - [x] Velocidades do jogador, alunos, guardas, câmera e partículas independentes de FPS.
 - [x] HUD com dirty check.
 - [x] Mundo não é redesenhado continuamente em `START`, `GAMEOVER` e `VICTORY`.
-- [x] Culling de guardas antes do raycast do cone de visão.
+- [x] Culling de guardas e professores antes do raycast do cone de visão.
+- [x] Culling de cones/desenho de NPCs fora da câmera.
 - [x] Iluminação em canvas offscreen com `destination-out` somente no buffer auxiliar.
 - [x] Canvas com `devicePixelRatio` limitado a 2.
 - [x] Container responsivo mantendo 16:10.
@@ -38,15 +48,19 @@
 
 ## Mapa e inimigos
 
-- [x] Grid retangular com largura uniforme.
+- [x] Grid 64 × 48 retangular com largura uniforme.
+- [x] 17 setores: salas 1–4, Sala dos Professores, Biblioteca, Pátio, Banheiros, Cozinha, Refeitório, Diretoria, Secretaria, Quadra e Saída.
 - [x] Spawn do jogador caminhável.
-- [x] Chaves e frutas em tiles caminháveis.
-- [x] Waypoints de todos os alunos e guardas caminháveis.
-- [x] Alunos não atravessam paredes.
-- [x] Aluno 2 e aluno 5 reposicionados para tiles válidos.
-- [x] BFS alcança as 3 chaves e a saída em estado normal com portas abertas.
-- [x] BFS alcança as 3 chaves e a saída em estado pequeno com portas abertas.
-- [x] BFS comprova que a chave 3 só é alcançável pelo duto no estado pequeno quando a porta 2 está fechada.
+- [x] Chaves, frutas e tiles de saída caminháveis com portas abertas.
+- [x] Waypoints de alunos, professores e guardas caminháveis.
+- [x] Alunos, professores e guardas não atravessam paredes.
+- [x] BFS alcança as 5 chaves, frutas e saída nos estados normal e pequeno com portas abertas.
+- [x] BFS de estado `(tile, chaves, pequeno)` preserva a ordem das 5 chaves.
+- [x] Nenhuma chave fica atrás da própria porta.
+- [x] Professores têm cone 120°/200 px, pausa de 1,5 s e leash de setor.
+- [x] 15 alunos, 7 professores e 5 seguranças = 27 NPCs.
+- [x] Grades unidirecionais validadas por teste.
+- [x] Duto C livre nos dois sentidos no estado pequeno.
 
 ## Estados finais
 
@@ -56,6 +70,16 @@
 - [x] As duas telas são ocultadas antes de ativar somente a correta.
 - [x] Confete congelado removido.
 - [x] Tempo final nunca negativo.
+
+## Balanceamento da Escola Completa
+
+- [x] Um segurança no Corredor Norte e um no Corredor Sul.
+- [x] Guardas na Biblioteca, no Pátio e na Diretoria.
+- [x] 7 professores com pausa e leash de setor.
+- [x] 15 alunos distribuídos pelos ambientes.
+- [x] Teste automatizado fixa `15/7/5` e um guarda por corredor.
+- [x] Waypoints dos 27 NPCs caminháveis.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes após o ajuste.
 
 ## Documentação
 
@@ -89,6 +113,48 @@
 - [x] `npm run typecheck` passando.
 - [x] `npm test` passando.
 
+## Entrega 1 — Ranking JSON (planejado)
+
+- [ ] Modal de vitória solicita nome (2–15 caracteres) e mostra `MM:SS.mmm`.
+- [ ] Nome sanitizado contra HTML; renderização via `textContent`.
+- [ ] Contrato `{ id, name, timeMs, formattedTime, date }` implementado.
+- [ ] Ordenação por `timeMs` com desempate determinístico.
+- [ ] Top 10 exibido após salvar.
+- [ ] `GET /api/ranking` e `POST /api/ranking` implementados em Node.js.
+- [ ] Persistência atômica em `data/ranking.json` com fila de escrita.
+- [ ] Validação de nome/tempo repetida no servidor.
+- [ ] Fallback `localStorage` + selo “Ranking local”.
+- [ ] Exportação de `ranking.json` por download.
+- [ ] Testes de validação, XSS, ordenação, Top 10, escrita concorrente e JSON corrompido.
+- [ ] Acessibilidade do modal (foco preso, `Esc`, `aria-live`).
+- [ ] `npm run lint`, `npm run typecheck` e `npm test` verdes.
+
+## Entrega 2 — Escola Completa (Entrega A)
+
+- [x] Grid 64 × 48 com corredores de 3 tiles.
+- [x] Salas 1–4, Diretoria, Secretaria, Sala dos Professores, Biblioteca, Banheiros M/F/Funcionários, Refeitório/Cantina, Pátio, Quadra e Saída.
+- [x] Mapa orientado a dados em `js/level-data.js`, carregado antes de `js/map.js`.
+- [x] Portas por ID (`101`–`105`) e tiles nomeados.
+- [x] Grade unidirecional (tile `7`) para dutos.
+- [x] 5 chaves, 5 portas e 5 dutos/atalhos.
+- [x] Hierarquia sem chave atrás da própria porta.
+- [x] Pelo menos 1 NPC por ambiente e 27 NPCs no total.
+- [x] Professor com cone 120°/200 px, pausas e leash de setor.
+- [x] Culling antes de raycast/render para guardas e professores.
+- [x] BFS de estado `(tile, chaves, pequeno)` cobrindo as 5 chaves e a saída.
+- [x] Softlock zero comprovado por teste para a progressão e as grades.
+- [x] HUD, toasts e README/documentação atualizados.
+- [ ] Update de NPCs fora da câmera a 15 Hz.
+- [ ] Buckets espaciais e cache opcional de chunks.
+- [ ] Teste de estresse com 27 NPCs mantendo 60 FPS.
+
+## Aprovação
+
+- [x] Planta 64 × 48 e distribuição de setores aprovadas.
+- [x] Cadeia de 5 chaves e os 5 dutos aprovados.
+- [x] Arquétipo Professor e povoamento de 27 NPCs aprovados.
+- [x] Ordem de implementação (dados → motor → planta → progressão → NPCs → testes → docs) seguida.
+
 ## Comandos
 
 ```bash
@@ -103,10 +169,12 @@ npm test
 1. Abrir `index.html` (ou usar Live Server).
 2. Segurar `W` + `↑`, soltar apenas uma tecla e confirmar que o movimento continua coerente.
 3. Trocar de aba com uma tecla pressionada e confirmar que o jogador para.
-4. Coletar as 3 chaves, entrar na saída e confirmar a tela de vitória.
-5. Tocar em um aluno/segurança e confirmar Game Over imediato.
-6. Reiniciar com `R` e pelo botão 🔄 do HUD.
-7. Encolher, entrar no duto da biblioteca, deixar o efeito acabar e confirmar que o jogador é reposicionado sem travar.
-8. Usar a fruta interna da Sala 5 e sair pelo duto.
-9. Redimensionar a janela e confirmar que o canvas mantém a proporção 16:10.
-10. Verificar o favicon na aba do navegador.
+4. Coletar as 5 chaves na ordem Vermelha → Azul → Verde → Dourada → Master e confirmar os toasts de porta.
+5. Confirmar que a Saída Principal abre em 5/5 e que entrar nos tiles de saída vence a partida.
+6. Tocar em aluno, professor ou segurança e confirmar Game Over imediato.
+7. Reiniciar com `R` e pelo botão 🔄 do HUD.
+8. Encolher, entrar no Duto A pelo lado da Biblioteca, deixar o efeito acabar e confirmar que o jogador é reposicionado sem travar.
+9. Tentar entrar no Duto A pelo lado do Corredor Norte e confirmar o bloqueio da grade.
+10. Usar uma fruta e atravessar o Duto C entre Banheiros e Quadra.
+11. Redimensionar a janela e confirmar que o canvas mantém a proporção 16:10.
+12. Verificar o favicon na aba do navegador.

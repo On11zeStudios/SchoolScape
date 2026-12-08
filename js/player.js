@@ -31,12 +31,13 @@ class Player {
         this.animTimer = 0;
         this.isMoving = false;
         
-        // Inventário de chaves
-        this.keys = {
-            10: false, // Key 1
-            11: false, // Key 2
-            12: false  // Key 3
-        };
+        // Inventário de chaves: um slot por chave declarada no nível.
+        /** @type {Record<number, boolean>} */
+        this.keys = {};
+        const keyDefs = (typeof SCHOOL_LEVEL !== 'undefined' && SCHOOL_LEVEL.keys) ? SCHOOL_LEVEL.keys : [
+            { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }
+        ];
+        for (const key of keyDefs) this.keys[key.id] = false;
         this.keyCount = 0;
     }
 
@@ -91,13 +92,15 @@ class Player {
             const moveStepX = dx * this.speed * dt;
             const moveStepY = dy * this.speed * dt;
 
+            // A posição de origem permite que as grades unidirecionais
+            // saibam de que lado o jogador está tentando atravessar.
             // Tenta mover no eixo X
-            if (!map.checkCollision(this.x + moveStepX, this.y, this.radius, this.isSmall)) {
+            if (!map.checkCollision(this.x + moveStepX, this.y, this.radius, this.isSmall, this.x, this.y)) {
                 this.x += moveStepX;
             }
 
             // Tenta mover no eixo Y
-            if (!map.checkCollision(this.x, this.y + moveStepY, this.radius, this.isSmall)) {
+            if (!map.checkCollision(this.x, this.y + moveStepY, this.radius, this.isSmall, this.x, this.y)) {
                 this.y += moveStepY;
             }
 

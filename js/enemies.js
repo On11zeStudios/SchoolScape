@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ESCAPE DA ESCOLA — INIMIGOS: ALUNOS E SEGURANÇAS (js/enemies.js)
+   ESCAPE DA ESCOLA — INIMIGOS: ALUNOS, PROFESSORES E SEGURANÇAS (js/enemies.js)
    ========================================================================== */
 
 class StudentEnemy {
@@ -331,6 +331,273 @@ class SecurityGuard {
         // Aba do Quepe
         ctx.fillStyle = '#000000';
         ctx.fillRect(8, -7, 6, 14);
+
+        ctx.restore();
+    }
+}
+
+/**
+ * Professor: patrulha devagar, para 1,5 s nos waypoints e enxerga em um cone
+ * mais largo que o do segurança. A perseguição é limitada à bounding box do
+ * setor onde ele patrulha, impedindo que atravesse o mapa atrás do jogador.
+ */
+class ProfessorEnemy {
+    /**
+     * @param {Array<{x:number,y:number}>} waypoints
+     * @param {number} [speed]
+     * @param {{x:number,y:number,w:number,h:number}} [sector] Em tiles.
+     */
+    constructor(waypoints, speed = 100, sector) {
+        this.waypoints = waypoints;
+        this.currentWP = 0;
+        this.x = waypoints[0].x * 40 + 20;
+        this.y = waypoints[0].y * 40 + 20;
+        this.radius = 14;
+        this.patrolSpeed = speed;
+        this.chaseSpeed = speed * 1.45;
+        this.speed = this.patrolSpeed;
+        this.angle = 0;
+        this.animTimer = 0;
+
+        // Pausa de 1,5 s ao alcançar cada waypoint.
+        this.pauseDuration = 1.5;
+        this.pauseTimer = 0;
+
+        // Cone de visão amplo: 120° e 200 px.
+        this.fovAngle = (Math.PI * 2) / 3;
+        this.fovDistance = 200;
+        this.state = 'PATROL';
+        this.alertTimer = 0;
+
+        /** @type {{minX:number,minY:number,maxX:number,maxY:number}|null} */
+        this.bounds = sector ? {
+            minX: sector.x * 40,
+            minY: sector.y * 40,
+            maxX: (sector.x + sector.w) * 40,
+            maxY: (sector.y + sector.h) * 40
+        } : null;
+    }
+
+    /**
+     * @param {Player} player
+     * @param {SchoolMap} map
+     * @param {number} dt
+     * @param {Function} [onAlertCallback]
+     * @param {{x:number,y:number,width:number,height:number}} [camera]
+     */
+    update(player, map, dt, onAlertCallback, camera) {
+        // Culling antes de qualquer raycast de visão.
+        const nearCamera = !camera || this.isNearCamera(camera);
+        const playerInSector = this.isInsideSector(player.x, player.y);
+        const canSeePlayer = nearCamera && playerInSector && this.checkVisionCone(player, map);
+
+        if (canSeePlayer) {
+            if (this.state !== 'CHASE') {
+                this.state = 'CHASE';
+                if (onAlertCallback) onAlertCallback();
+            }
+            this.alertTimer = 3.0;
+        } else if (this.state === 'CHASE') {
+            this.alertTimer -= dt;
+            if (this.alertTimer <= 0) this.state = 'PATROL';
+        }
+
+        if (this.state === 'CHASE') {
+            this.pauseTimer = 0;
+            this.speed = this.chaseSpeed;
+            this.moveToward(player.x, player.y, map, dt);
+        } else {
+            this.speed = this.patrolSpeed;
+
+            if (this.pauseTimer > 0) {
+                this.pauseTimer -= dt;
+                // Olha em volta lentamente durante a pausa.
+                this.angle += dt * 0.8;
+            } else {
+                const target = this.waypoints[this.currentWP];
+                const targetX = target.x * 40 + 20;
+                const targetY = target.y * 40 + 20;
+
+                if (Math.hypot(targetX - this.x, targetY - this.y) < 5) {
+                    this.currentWP = (this.currentWP + 1) % this.waypoints.length;
+                    this.pauseTimer = this.pauseDuration;
+                } else {
+                    this.moveToward(targetX, targetY, map, dt);
+                }
+            }
+        }
+
+        this.animTimer += dt * 9;
+    }
+
+    /**
+     * Move uma entidade respeitando colisão e a bounding box do setor.
+     * @param {number} targetX
+     * @param {number} targetY
+     * @param {SchoolMap} map
+     * @param {number} dt
+     */
+    moveToward(targetX, targetY, map, dt) {
+        const clampX = (value) => this.bounds ?
+            Math.max(this.bounds.minX + this.radius, Math.min(value, this.bounds.maxX - this.radius)) : value;
+        const clampY = (value) => this.bounds ?
+            Math.max(this.bounds.minY + this.radius, Math.min(value, this.bounds.maxY - this.radius)) : value;
+
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1) return;
+
+        this.angle = Math.atan2(dy, dx);
+        const step = Math.min(this.speed * dt, dist);
+        const stepX = (dx / dist) * step;
+        const stepY = (dy / dist) * step;
+
+        const nextX = clampX(this.x + stepX);
+        if (!map.checkCollision(nextX, this.y, this.radius, false, this.x, this.y)) {
+            this.x = nextX;
+        }
+        const nextY = clampY(this.y + stepY);
+        if (!map.checkCollision(this.x, nextY, this.radius, false, this.x, this.y)) {
+            this.y = nextY;
+        }
+    }
+
+    /** @param {number} x @param {number} y @returns {boolean} */
+    isInsideSector(x, y) {
+        if (!this.bounds) return true;
+        return x >= this.bounds.minX && x <= this.bounds.maxX &&
+            y >= this.bounds.minY && y <= this.bounds.maxY;
+    }
+
+    /** @param {{x:number,y:number,width:number,height:number}} camera */
+    isNearCamera(camera) {
+        return this.x >= camera.x - this.fovDistance &&
+            this.x <= camera.x + camera.width + this.fovDistance &&
+            this.y >= camera.y - this.fovDistance &&
+            this.y <= camera.y + camera.height + this.fovDistance;
+    }
+
+    /**
+     * @param {Player} player
+     * @param {SchoolMap} map
+     * @returns {boolean}
+     */
+    checkVisionCone(player, map) {
+        const dx = player.x - this.x;
+        const dy = player.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > this.fovDistance) return false;
+
+        let angleToPlayer = Math.atan2(dy, dx) - this.angle;
+        while (angleToPlayer < -Math.PI) angleToPlayer += Math.PI * 2;
+        while (angleToPlayer > Math.PI) angleToPlayer -= Math.PI * 2;
+        if (Math.abs(angleToPlayer) > this.fovAngle / 2) return false;
+
+        const steps = 18;
+        for (let i = 1; i <= steps; i++) {
+            const testX = this.x + (dx * (i / steps));
+            const testY = this.y + (dy * (i / steps));
+            if (map.checkCollision(testX, testY, 2, false)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {SchoolMap} map
+     */
+    drawFlashlightCone(ctx, map) {
+        // O professor não usa lanterna; o cone é um campo de visão sutil.
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        const rayCount = 22;
+        const halfFov = this.fovAngle / 2;
+        const points = [{ x: 0, y: 0 }];
+
+        for (let i = 0; i <= rayCount; i++) {
+            const rayAngle = this.angle - halfFov + (i / rayCount) * this.fovAngle;
+            let rayLength = this.fovDistance;
+            for (let step = 10; step <= this.fovDistance; step += 10) {
+                const testX = this.x + Math.cos(rayAngle) * step;
+                const testY = this.y + Math.sin(rayAngle) * step;
+                if (map.checkCollision(testX, testY, 2, false)) {
+                    rayLength = step;
+                    break;
+                }
+            }
+            points.push({ x: Math.cos(rayAngle) * rayLength, y: Math.sin(rayAngle) * rayLength });
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+        ctx.closePath();
+        ctx.fillStyle = this.state === 'CHASE' ? 'rgba(239, 68, 68, 0.22)' : 'rgba(168, 85, 247, 0.14)';
+        ctx.fill();
+        ctx.restore();
+    }
+
+    /** @param {CanvasRenderingContext2D} ctx */
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+
+        // Sombra
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 16, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pernas
+        const legSwing = Math.sin(this.animTimer) * 6;
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(-5, -9 + legSwing, 5, 8);
+        ctx.fillRect(-5, 2 - legSwing, 5, 8);
+
+        // Corpo: blazer vinho com gravata
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = this.state === 'CHASE' ? '#ef4444' : '#991b1b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Gravata
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(8, -4);
+        ctx.lineTo(15, 0);
+        ctx.lineTo(8, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cabeça
+        ctx.fillStyle = '#fcd9b6';
+        ctx.beginPath();
+        ctx.arc(2, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cabelo grisalho
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, -Math.PI / 2, Math.PI / 2);
+        ctx.fill();
+
+        // Óculos
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(5, -4);
+        ctx.lineTo(10, -4);
+        ctx.moveTo(5, 4);
+        ctx.lineTo(10, 4);
+        ctx.moveTo(10, -4);
+        ctx.lineTo(10, 4);
+        ctx.stroke();
 
         ctx.restore();
     }

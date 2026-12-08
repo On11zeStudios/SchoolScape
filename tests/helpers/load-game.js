@@ -3,7 +3,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const FILES = ['js/map.js', 'js/player.js', 'js/items.js', 'js/enemies.js', 'js/game.js'];
+const FILES = ['js/level-data.js', 'js/map.js', 'js/player.js', 'js/items.js', 'js/enemies.js', 'js/game.js'];
 
 function makeContext(tag) {
   const store = {};
@@ -91,14 +91,29 @@ function loadApi() {
   }
 
   return vm.runInContext(
-    '({ Game, SchoolMap, Player, ParticleSystem, StudentEnemy, SecurityGuard, KeyItem, FruitItem })',
+    '({ Game, SchoolMap, Player, ParticleSystem, StudentEnemy, ProfessorEnemy, SecurityGuard, KeyItem, FruitItem, SCHOOL_LEVEL, TILE })',
     sandbox
   );
 }
 
+let cachedApi = null;
+
+function getApi() {
+  if (!cachedApi) cachedApi = loadApi();
+  return cachedApi;
+}
+
 function createGame() {
-  const api = loadApi();
+  const api = getApi();
   return new api.Game();
 }
 
-module.exports = { loadApi, createGame, ROOT };
+module.exports = {
+  loadApi,
+  createGame,
+  getApi,
+  ROOT,
+  get SCHOOL_LEVEL() { return getApi().SCHOOL_LEVEL; },
+  get TILE() { return getApi().TILE; },
+  get ProfessorEnemy() { return getApi().ProfessorEnemy; }
+};

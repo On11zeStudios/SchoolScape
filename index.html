@@ -21,7 +21,14 @@
             <div class="hud-card keys-card">
                 <span class="hud-icon">🔑</span>
                 <span class="hud-label">Chaves:</span>
-                <span id="keys-count" class="hud-value">0/3</span>
+                <div class="key-slots">
+                    <span id="key-slot-1" class="key-slot" style="--key-color:#ef4444" title="Chave Vermelha — abre a Sala dos Professores">🔑</span>
+                    <span id="key-slot-2" class="key-slot" style="--key-color:#3b82f6" title="Chave Azul — abre a Biblioteca">🔑</span>
+                    <span id="key-slot-3" class="key-slot" style="--key-color:#22c55e" title="Chave Verde — abre a Diretoria">🔑</span>
+                    <span id="key-slot-4" class="key-slot" style="--key-color:#eab308" title="Chave Dourada — abre a Secretaria">🔑</span>
+                    <span id="key-slot-5" class="key-slot" style="--key-color:#a855f7" title="Crachá Master — abre a Saída Principal">🪪</span>
+                </div>
+                <span id="keys-count" class="hud-value">0/5</span>
             </div>
 
             <div id="fruit-status" class="hud-card fruit-card inactive">
@@ -56,7 +63,7 @@
             <div class="screen-content">
                 <div class="badge">JOGO 2D DE ESCAPE</div>
                 <h1 class="game-title">ESCAPE DA ESCOLA</h1>
-                <p class="game-quote">"Encontre as chaves. Evite os seguranças. Encontre uma saída."</p>
+                <p class="game-quote">"Encontre as 5 chaves. Evite alunos, professores e seguranças. Fuja da escola."</p>
                 <p class="desktop-hint">💻 Melhor experiência em desktop com teclado. O jogo não possui controles por toque.</p>
 
                 <div class="actions">
@@ -84,7 +91,7 @@
                         </div>
                         <div class="instruction-item">
                             <div class="icon-badge">👮</div>
-                            <span>Evite alunos e os cones de visão dos seguranças</span>
+                            <span>Evite alunos, professores e os cones de visão dos seguranças</span>
                         </div>
                         <div class="instruction-item full-width">
                             <div class="icon-badge">🚪</div>
@@ -133,6 +140,7 @@
     </div>
 
     <!-- Módulos do Jogo -->
+    <script src="./js/level-data.js"></script>
     <script src="./js/map.js"></script>
     <script src="./js/player.js"></script>
     <script src="./js/items.js"></script>
