@@ -1,5 +1,9 @@
 # 🎮 School Escape
 
+**▶️ Jogar Online (Ranking Global via Railway):** https://schoolscape-production.up.railway.app
+
+**🕹️ Versão Estática (GitHub Pages — Ranking Local):** https://on11zestudios.github.io/SchoolScape/
+
 Jogo 2D de fuga escolar em **HTML5 Canvas + JavaScript vanilla**, sem engine, bundler ou dependência de runtime. O projeto foi criado durante o curso **Inteligência Artificial Generativa com Google Antigravity** no SENAI Suiço-brasileiro e usa IA como apoio à prototipagem e à documentação.
 
 ## 🎯 Como funciona
