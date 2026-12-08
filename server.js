@@ -1,3 +1,4 @@
+// @ts-nocheck — CommonJS do Node sem @types/node instalado; o runtime é validado pelos testes.
 /* ==========================================================================
    ESCAPE DA ESCOLA — SERVIDOR HTTP E RANKING (server.js)
    Node.js nativo, sem dependências: estáticos + API /api/ranking + JSON.
@@ -257,10 +258,25 @@ class RankingStore {
    -------------------------------------------------------------------------- */
 
 const SECURITY_HEADERS = {
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; connect-src 'self'",
+    // Tailwind CSS via CDN compila utilitários em runtime, exigindo eval/inline.
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; img-src 'self' data:; connect-src 'self'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
 };
+
+// Apenas o entrypoint e os estáticos de src/ são expostos pelo servidor.
+const STATIC_ALLOWLIST = [
+    path.join(ROOT, 'index.html'),
+    path.join(ROOT, 'src')
+];
+
+/**
+ * @param {string} target
+ * @returns {boolean}
+ */
+function isAllowedStatic(target) {
+    return STATIC_ALLOWLIST.some((allowed) => target === allowed || target.startsWith(allowed + path.sep));
+}
 
 /**
  * @param {http.ServerResponse} res
@@ -330,6 +346,7 @@ function resolveStaticPath(urlPath) {
     if (decoded === '/' || decoded === '') decoded = '/index.html';
     const target = path.normalize(path.join(ROOT, decoded));
     if (target !== ROOT && !target.startsWith(ROOT + path.sep)) return null;
+    if (!isAllowedStatic(target)) return null;
     return target;
 }
 

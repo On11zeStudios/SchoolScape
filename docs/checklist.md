@@ -11,6 +11,7 @@
 - [x] **Entrega 2 (parte B) — escala:** update de NPCs fora da câmera a 15 Hz e teste de estresse de update.
 - [ ] **Opcional futuro:** buckets espaciais por setor e cache de chunks pré-renderizados.
 - [x] **v1.1.0:** versão, `npm start`, README e testes atualizados.
+- [x] **v1.1.0 (identidade):** código reorganizado em `src/`, Tailwind CSS via CDN, favicon SVG e decisões registradas.
 
 ## Gameplay e input
 
@@ -136,7 +137,7 @@
 
 - [x] Grid 64 × 48 com corredores de 3 tiles.
 - [x] Salas 1–4, Diretoria, Secretaria, Sala dos Professores, Biblioteca, Banheiros M/F/Funcionários, Refeitório/Cantina, Pátio, Quadra e Saída.
-- [x] Mapa orientado a dados em `js/level-data.js`, carregado antes de `js/map.js`.
+- [x] Mapa orientado a dados em `src/data/levelData.js`, carregado antes de `src/map.js`.
 - [x] Portas por ID (`101`–`105`) e tiles nomeados.
 - [x] Grade unidirecional (tile `7`) para dutos.
 - [x] 5 chaves, 5 portas e 5 dutos/atalhos.
@@ -157,6 +158,25 @@
 - [x] Cadeia de 5 chaves e os 5 dutos aprovados.
 - [x] Arquétipo Professor e povoamento de 27 NPCs aprovados.
 - [x] Ordem de implementação (dados → motor → planta → progressão → NPCs → testes → docs) seguida.
+
+## Reorganização e identidade (v1.1.0)
+
+- [x] `src/data/levelData.js` com os dados estáticos do mapa.
+- [x] `src/entities/` com `player.js`, `enemies.js` e `items.js`.
+- [x] `src/services/` com `rankingService.js` e `audioService.js`.
+- [x] `src/utils/` com `rankingUtils.js` e `collision.js`.
+- [x] `src/map.js`, `src/game.js` e `src/main.js` na raiz de `src/`.
+- [x] `src/assets/favicon.svg` vetorial; PNGs antigos removidos.
+- [x] Tailwind CSS via CDN no `index.html`, com fontes do tema no `tailwind.config`.
+- [x] `css/style.css` removido por completo.
+- [x] IDs HTML semânticos em `kebab-case` (`hud-key-slot-1`, `ranking-submit-btn`, `ranking-table-body`).
+- [x] Classes em `PascalCase`, funções/variáveis em `camelCase` e constantes em `UPPER_SNAKE_CASE`.
+- [x] `server.js` com whitelist de estáticos (`index.html` + `src/`) e MIME `image/svg+xml`.
+- [x] `tsconfig.json` com `include: ["src/**/*.js", "server.js"]`.
+- [x] `scripts/lint.js` percorrendo `src/` e ignorando scripts de CDN.
+- [x] Testes adaptados para os novos caminhos e estáticos.
+- [x] `docs/decisions/` com o registro da arquitetura Vanilla 2D + Tailwind.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (39 testes).
 
 ## Comandos
 

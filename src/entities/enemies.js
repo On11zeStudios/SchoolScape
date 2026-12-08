@@ -216,12 +216,7 @@ class SecurityGuard {
 
         if (dist > this.fovDistance) return false;
 
-        // Checa ângulo relativo à lanterna do guarda
-        let angleToPlayer = Math.atan2(dy, dx) - this.angle;
-        // Normaliza ângulo entre -PI e PI
-        while (angleToPlayer < -Math.PI) angleToPlayer += Math.PI * 2;
-        while (angleToPlayer > Math.PI) angleToPlayer -= Math.PI * 2;
-
+        const angleToPlayer = normalizeAngle(Math.atan2(dy, dx) - this.angle);
         if (Math.abs(angleToPlayer) > this.fovAngle / 2) return false;
 
         // Raycasting test para ver se paredes bloqueiam a visão
@@ -489,9 +484,7 @@ class ProfessorEnemy {
         const dist = Math.hypot(dx, dy);
         if (dist > this.fovDistance) return false;
 
-        let angleToPlayer = Math.atan2(dy, dx) - this.angle;
-        while (angleToPlayer < -Math.PI) angleToPlayer += Math.PI * 2;
-        while (angleToPlayer > Math.PI) angleToPlayer -= Math.PI * 2;
+        const angleToPlayer = normalizeAngle(Math.atan2(dy, dx) - this.angle);
         if (Math.abs(angleToPlayer) > this.fovAngle / 2) return false;
 
         const steps = 18;

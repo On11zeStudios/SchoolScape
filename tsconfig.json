@@ -12,5 +12,5 @@
     "forceConsistentCasingInFileNames": true,
     "types": []
   },
-  "include": ["js/**/*.js"]
+  "include": ["src/**/*.js", "server.js"]
 }

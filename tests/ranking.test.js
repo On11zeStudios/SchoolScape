@@ -217,10 +217,18 @@ describe('API HTTP /api/ranking', () => {
     expect(response.status).toBe(400);
   });
 
-  it('serve os estáticos e bloqueia path traversal', async () => {
+  it('serve os estáticos de src/ e bloqueia path traversal', async () => {
     const index = await fetch(`${baseUrl}/`);
     expect(index.status).toBe(200);
-    expect(await index.text()).toContain('ESCAPE DA ESCOLA');
+    expect(await index.text()).toContain('School Escape');
+
+    const favicon = await fetch(`${baseUrl}/src/assets/favicon.svg`);
+    expect(favicon.status).toBe(200);
+    expect(favicon.headers.get('content-type')).toContain('image/svg+xml');
+
+    // A antiga folha de estilo foi removida na migração para Tailwind.
+    const legacyCss = await fetch(`${baseUrl}/css/style.css`);
+    expect([403, 404]).toContain(legacyCss.status);
 
     const traversal = await fetch(`${baseUrl}/..%2f..%2fpackage.json`);
     expect([403, 404]).toContain(traversal.status);

@@ -29,7 +29,8 @@ O input usa `KeyboardEvent.code`, portanto funciona independentemente do layout 
 
 - **HTML5 Canvas API** para toda a renderização 2D.
 - **JavaScript vanilla (ES2020+)** com classes globais.
-- **CSS3** para HUD, overlays e responsividade.
+- **Tailwind CSS via CDN** para HUD, overlays e responsividade, sem folha de estilo própria.
+- **Estrutura modular em `src/`** (`data`, `entities`, `services`, `utils`) mantendo scripts clássicos globais.
 - **requestAnimationFrame** com `dt` em segundos e clamp de `[0, 0.1]`.
 - **Colisão por tiles** com movimento deslizante nos eixos.
 - **Raycasting** para cones de visão dos seguranças.
@@ -41,31 +42,36 @@ O input usa `KeyboardEvent.code`, portanto funciona independentemente do layout 
 
 ```text
 school-escape/
-├── index.html
+├── index.html            # Tailwind CSS via CDN + HUD/overlays
 ├── server.js
 ├── README.md
 ├── package.json
 ├── tsconfig.json
-├── css/
-│   └── style.css
 ├── data/
 │   └── ranking.json      # criado em runtime pelo servidor
-├── js/
-│   ├── level-data.js
+├── src/
+│   ├── assets/
+│   │   └── favicon.svg
+│   ├── data/
+│   │   └── levelData.js
+│   ├── entities/
+│   │   ├── player.js
+│   │   ├── enemies.js
+│   │   └── items.js
+│   ├── services/
+│   │   ├── rankingService.js
+│   │   └── audioService.js
+│   ├── utils/
+│   │   ├── rankingUtils.js
+│   │   └── collision.js
 │   ├── map.js
-│   ├── player.js
-│   ├── items.js
-│   ├── enemies.js
-│   ├── ranking.js
 │   ├── game.js
 │   └── main.js
-├── assets/
-│   ├── favicon-32.png
-│   └── favicon-192.png
 ├── docs/
 │   ├── requirements.md
 │   ├── architecture.md
-│   └── checklist.md
+│   ├── checklist.md
+│   └── decisions/
 ├── scripts/
 │   └── lint.js
 └── tests/
@@ -77,15 +83,18 @@ school-escape/
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `js/level-data.js` | Grid 64 × 48, setores, portas, chaves, dutos, frutas e spawns de NPCs. |
-| `js/map.js` | Motor do mapa: colisão, portas, grades, decorações e renderização. |
-| `js/player.js` | Jogador, movimento, inventário, shrink e saída de dutos. |
-| `js/items.js` | Chaves, frutas e partículas. |
-| `js/enemies.js` | Alunos patrulhadores, professores com cone amplo e seguranças com lanterna. |
-| `js/ranking.js` | Modal de ranking, validação de nome, API, fallback local e exportação JSON. |
-| `js/game.js` | Loop, estados, input, câmera, HUD, reset, fim de partida e iluminação. |
-| `js/main.js` | Bootstrap do jogo no `DOMContentLoaded`. |
-| `server.js` | Servidor HTTP nativo: estáticos + `GET/POST /api/ranking` com escrita atômica. |
+| `src/data/levelData.js` | Grid 64 × 48, setores, portas, chaves, dutos, frutas e spawns de NPCs. |
+| `src/map.js` | Motor do mapa: colisão, portas, grades, decorações e renderização. |
+| `src/entities/player.js` | Jogador, movimento, inventário, shrink e saída de dutos. |
+| `src/entities/items.js` | Chaves, frutas e partículas. |
+| `src/entities/enemies.js` | Alunos patrulhadores, professores com cone amplo e seguranças com lanterna. |
+| `src/services/rankingService.js` | Modal de ranking, API, fallback local e exportação JSON. |
+| `src/services/audioService.js` | Sons procedurais com Web Audio API. |
+| `src/utils/rankingUtils.js` | Formatação `MM:SS.mmm`, sanitização e ordenação de ranking. |
+| `src/utils/collision.js` | Interseção círculo × tile, sobreposição de círculos e normalização de ângulo. |
+| `src/game.js` | Loop, estados, input, câmera, HUD, reset, fim de partida e iluminação. |
+| `src/main.js` | Bootstrap do jogo no `DOMContentLoaded`. |
+| `server.js` | Servidor HTTP nativo: estáticos de `src/` + `GET/POST /api/ranking` com escrita atômica. |
 
 ## 🚀 Como executar
 

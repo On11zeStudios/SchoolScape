@@ -305,7 +305,7 @@ Total: **15 alunos, 7 professores e 5 seguranças = 27 NPCs**, com pelo menos um
 
 Implementado:
 
-- grid 64 × 48 carregado de `js/level-data.js`;
+- grid 64 × 48 carregado de `src/data/levelData.js`;
 - 17 setores e corredores de 3 tiles;
 - 5 chaves, 5 portas por ID e 5 dutos, com 4 grades unidirecionais;
 - 27 NPCs e `ProfessorEnemy` com cone 120°/200 px, pausa de 1,5 s e leash de setor;

@@ -4,7 +4,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const jsDir = path.join(root, 'js');
+const sourceDir = path.join(root, 'src');
 const failures = [];
 
 function listJs(dir) {
@@ -15,7 +15,7 @@ function listJs(dir) {
   });
 }
 
-const files = listJs(jsDir);
+const files = listJs(sourceDir);
 
 for (const file of files) {
   const relative = path.relative(root, file);
@@ -42,6 +42,8 @@ for (const file of files) {
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scriptSources = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(match => match[1]);
 for (const src of scriptSources) {
+  // Scripts externos (CDN) não são arquivos locais.
+  if (/^(https?:)?\/\//.test(src)) continue;
   const target = path.resolve(root, src.replace(/^\.\//, ''));
   if (!fs.existsSync(target)) {
     failures.push(`index.html referencia script inexistente: ${src}`);

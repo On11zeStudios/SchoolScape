@@ -3,7 +3,16 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const FILES = ['js/level-data.js', 'js/map.js', 'js/player.js', 'js/items.js', 'js/enemies.js', 'js/game.js'];
+const FILES = [
+  'src/data/levelData.js',
+  'src/utils/collision.js',
+  'src/services/audioService.js',
+  'src/map.js',
+  'src/entities/player.js',
+  'src/entities/items.js',
+  'src/entities/enemies.js',
+  'src/game.js'
+];
 
 function makeContext(tag) {
   const store = {};

@@ -153,13 +153,7 @@ class SchoolMap {
      * @returns {boolean}
      */
     circleHitsTile(x, y, radius, col, row) {
-        const tileX = col * this.tileSize;
-        const tileY = row * this.tileSize;
-        const closestX = Math.max(tileX, Math.min(x, tileX + this.tileSize));
-        const closestY = Math.max(tileY, Math.min(y, tileY + this.tileSize));
-        const distX = x - closestX;
-        const distY = y - closestY;
-        return (distX * distX + distY * distY) < (radius * radius);
+        return circleIntersectsTile(x, y, radius, col * this.tileSize, row * this.tileSize, this.tileSize);
     }
 
     /**

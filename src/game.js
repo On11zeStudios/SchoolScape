@@ -27,125 +27,10 @@ const CAMERA_RETENTION_PER_SECOND = Math.pow(0.9, 60);
 const NPC_OFFSCREEN_HZ = 15;
 const NPC_OFFSCREEN_TICK = 1 / NPC_OFFSCREEN_HZ;
 
-class AudioEngine {
-    constructor() {
-        /** @type {AudioContext|null} */
-        this.ctx = null;
-        this.enabled = true;
-    }
-
-    init() {
-        if (!this.ctx) {
-            const AudioCtor = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
-            if (AudioCtor) this.ctx = new AudioCtor();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
-    }
-
-    playKeySound() {
-        if (!this.enabled || !this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(587.33, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.2);
-    }
-
-    playFruitSound() {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const freqs = [330, 440, 554, 659, 880];
-        freqs.forEach((f, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(f, now + i * 0.05);
-            gain.gain.setValueAtTime(0.15, now + i * 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.05 + 0.1);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(now + i * 0.05);
-            osc.stop(now + i * 0.05 + 0.1);
-        });
-    }
-
-    playDoorUnlockSound() {
-        if (!this.enabled || !this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(150, this.ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(300, this.ctx.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.2);
-    }
-
-    playAlertSound() {
-        if (!this.enabled || !this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(800, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(400, this.ctx.currentTime + 0.25);
-        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.3);
-    }
-
-    playGameOverSound() {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.linearRampToValueAtTime(80, now + 0.6);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(now + 0.6);
-    }
-
-    playVictorySound() {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((f, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(f, now + i * 0.12);
-            gain.gain.setValueAtTime(0.25, now + i * 0.12);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.12 + 0.4);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(now + i * 0.12);
-            osc.stop(now + i * 0.12 + 0.4);
-        });
-    }
-}
-
 class Game {
     constructor() {
         /** @type {HTMLCanvasElement} */
-        this.canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('gameCanvas'));
+        this.canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game-canvas'));
         this.ctx = this.canvas.getContext('2d');
         this.audio = new AudioEngine();
 
@@ -168,7 +53,7 @@ class Game {
 
         this.applyCanvasResolution();
         this.setupUI();
-        this.ranking = typeof Ranking !== 'undefined' ? new Ranking(this) : null;
+        this.rankingService = typeof RankingService !== 'undefined' ? new RankingService(this) : null;
         this.resetRun();
     }
 
@@ -205,17 +90,17 @@ class Game {
         this.gameOverScreen = document.getElementById('game-over-screen');
         this.victoryScreen = document.getElementById('victory-screen');
         this.hud = document.getElementById('hud');
-        this.keysCountEl = document.getElementById('keys-count');
-        this.keySlotEls = SCHOOL_LEVEL.keys.map(key => ({
+        this.keyCountElement = document.getElementById('hud-key-count');
+        this.keySlotElements = SCHOOL_LEVEL.keys.map(key => ({
             id: key.id,
-            el: document.getElementById('key-slot-' + key.id)
-        })).filter(entry => entry.el);
-        this.fruitStatusEl = document.getElementById('fruit-status');
-        this.fruitBarEl = document.getElementById('fruit-bar');
-        this.gameTimeEl = document.getElementById('game-time');
-        this.finalTimeEl = document.getElementById('final-time');
-        this.toastEl = document.getElementById('toast-notification');
-        this.toastMsgEl = document.getElementById('toast-message');
+            element: document.getElementById('hud-key-slot-' + key.id)
+        })).filter(entry => entry.element);
+        this.shrinkStatusElement = document.getElementById('hud-shrink-status');
+        this.shrinkBarElement = document.getElementById('hud-shrink-bar');
+        this.gameTimeElement = document.getElementById('hud-game-time');
+        this.finalTimeElement = document.getElementById('victory-final-time');
+        this.toastElement = document.getElementById('toast-notification');
+        this.toastMessageElement = document.getElementById('toast-message');
     }
 
     bindEvents() {
@@ -243,19 +128,19 @@ class Game {
         });
         window.addEventListener('resize', () => this.applyCanvasResolution());
 
-        document.getElementById('start-btn').addEventListener('click', () => this.startGame());
-        document.getElementById('restart-btn').addEventListener('click', () => this.startGame());
+        document.getElementById('start-game-btn').addEventListener('click', () => this.startGame());
+        document.getElementById('game-over-restart-btn').addEventListener('click', () => this.startGame());
         document.getElementById('victory-restart-btn').addEventListener('click', () => this.startGame());
-        document.getElementById('restart-run-btn').addEventListener('click', () => this.startGame());
+        document.getElementById('hud-restart-btn').addEventListener('click', () => this.startGame());
 
-        document.getElementById('sound-toggle').addEventListener('click', () => {
+        document.getElementById('hud-sound-toggle').addEventListener('click', () => {
             this.audio.enabled = !this.audio.enabled;
-            document.getElementById('sound-toggle').innerText = this.audio.enabled ? '🔊' : '🔇';
+            document.getElementById('hud-sound-toggle').innerText = this.audio.enabled ? '🔊' : '🔇';
         });
 
-        const rankingViewBtn = document.getElementById('ranking-view-btn');
-        if (rankingViewBtn && this.ranking) {
-            rankingViewBtn.addEventListener('click', () => this.ranking?.openViewer());
+        const rankingViewButton = document.getElementById('ranking-view-btn');
+        if (rankingViewButton && this.rankingService) {
+            rankingViewButton.addEventListener('click', () => this.rankingService?.openViewer());
         }
     }
 
@@ -330,12 +215,12 @@ class Game {
             clearTimeout(this.toastTimeout);
             this.toastTimeout = null;
         }
-        if (this.toastEl) this.toastEl.classList.add('hidden');
-        if (this.finalTimeEl) this.finalTimeEl.innerText = '00:00';
+        if (this.toastElement) this.toastElement.classList.add('hidden');
+        if (this.finalTimeElement) this.finalTimeElement.innerText = '00:00';
 
         this.hud.classList.add('hidden');
         this.hideEndScreens();
-        if (this.ranking) this.ranking.close();
+        if (this.rankingService) this.rankingService.close();
 
         this.lastTime = performance.now();
     }
@@ -416,9 +301,7 @@ class Game {
     /** Esconde simultaneamente as telas de derrota e vitória. */
     hideEndScreens() {
         this.gameOverScreen.classList.add('hidden');
-        this.gameOverScreen.classList.remove('active');
         this.victoryScreen.classList.add('hidden');
-        this.victoryScreen.classList.remove('active');
     }
 
     /** Inicia ou reinicia uma partida do zero. */
@@ -429,7 +312,6 @@ class Game {
         this.resetRun();
         this.state = 'PLAYING';
 
-        this.startScreen.classList.remove('active');
         this.startScreen.classList.add('hidden');
         this.hud.classList.remove('hidden');
 
@@ -455,15 +337,13 @@ class Game {
             const safeTime = Math.max(0, this.gameTime);
             const mins = Math.floor(safeTime / 60).toString().padStart(2, '0');
             const secs = Math.floor(safeTime % 60).toString().padStart(2, '0');
-            this.finalTimeEl.innerText = `${mins}:${secs}`;
+            this.finalTimeElement.innerText = `${mins}:${secs}`;
 
             this.victoryScreen.classList.remove('hidden');
-            this.victoryScreen.classList.add('active');
-            if (this.ranking) this.ranking.openVictory(this.gameTime * 1000);
+            if (this.rankingService) this.rankingService.openVictory(this.gameTime * 1000);
         } else {
             this.audio.playGameOverSound();
             this.gameOverScreen.classList.remove('hidden');
-            this.gameOverScreen.classList.add('active');
         }
     }
 
@@ -485,7 +365,7 @@ class Game {
 
         this.keys.forEach(k => {
             k.update(dt);
-            if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < (this.player.radius + k.radius)) {
+            if (!k.collected && circlesOverlap(this.player.x, this.player.y, this.player.radius, k.x, k.y, k.radius)) {
                 k.collected = true;
                 this.player.collectKey(k.id);
                 this.audio.playKeySound();
@@ -537,7 +417,7 @@ class Game {
 
         this.fruits.forEach(fruit => {
             fruit.update(dt);
-            if (!fruit.collected && Math.hypot(this.player.x - fruit.x, this.player.y - fruit.y) < (this.player.radius + fruit.radius)) {
+            if (!fruit.collected && circlesOverlap(this.player.x, this.player.y, this.player.radius, fruit.x, fruit.y, fruit.radius)) {
                 fruit.collected = true;
                 fruit.respawnTimer = fruit.respawnDelay;
                 this.player.eatFruit();
@@ -559,7 +439,7 @@ class Game {
         for (const s of this.students) {
             const step = stepFor(s, 60);
             if (step > 0) s.update(step, this.map);
-            if (Math.hypot(this.player.x - s.x, this.player.y - s.y) < (this.player.radius + s.radius)) {
+            if (circlesOverlap(this.player.x, this.player.y, this.player.radius, s.x, s.y, s.radius)) {
                 this.finishRun('GAMEOVER');
                 return;
             }
@@ -568,7 +448,7 @@ class Game {
         for (const p of this.professors) {
             const step = stepFor(p, p.fovDistance);
             if (step > 0) p.update(this.player, this.map, step, () => this.audio.playAlertSound(), this.camera);
-            if (Math.hypot(this.player.x - p.x, this.player.y - p.y) < (this.player.radius + p.radius)) {
+            if (circlesOverlap(this.player.x, this.player.y, this.player.radius, p.x, p.y, p.radius)) {
                 this.finishRun('GAMEOVER');
                 return;
             }
@@ -577,7 +457,7 @@ class Game {
         for (const g of this.guards) {
             const step = stepFor(g, g.fovDistance);
             if (step > 0) g.update(this.player, this.map, step, () => this.audio.playAlertSound(), this.camera);
-            if (Math.hypot(this.player.x - g.x, this.player.y - g.y) < (this.player.radius + g.radius)) {
+            if (circlesOverlap(this.player.x, this.player.y, this.player.radius, g.x, g.y, g.radius)) {
                 this.finishRun('GAMEOVER');
                 return;
             }
@@ -600,16 +480,16 @@ class Game {
      * @param {number} [duration]
      */
     showNotification(msg, duration = 3500) {
-        if (!this.toastEl) this.toastEl = document.getElementById('toast-notification');
-        if (!this.toastMsgEl) this.toastMsgEl = document.getElementById('toast-message');
-        
-        if (this.toastEl && this.toastMsgEl) {
-            this.toastMsgEl.innerText = msg;
-            this.toastEl.classList.remove('hidden');
-            
+        if (!this.toastElement) this.toastElement = document.getElementById('toast-notification');
+        if (!this.toastMessageElement) this.toastMessageElement = document.getElementById('toast-message');
+
+        if (this.toastElement && this.toastMessageElement) {
+            this.toastMessageElement.innerText = msg;
+            this.toastElement.classList.remove('hidden');
+
             if (this.toastTimeout) clearTimeout(this.toastTimeout);
             this.toastTimeout = setTimeout(() => {
-                this.toastEl.classList.add('hidden');
+                this.toastElement.classList.add('hidden');
             }, duration);
         }
     }
@@ -617,9 +497,13 @@ class Game {
     updateHUD() {
         const keyText = `${this.player.keyCount}/${TOTAL_KEYS}`;
         if (this.hudCache.keyText !== keyText) {
-            if (this.keysCountEl) this.keysCountEl.innerText = keyText;
-            for (const slot of this.keySlotEls) {
-                slot.el.classList.toggle('collected', this.player.keys[slot.id] === true);
+            if (this.keyCountElement) this.keyCountElement.innerText = keyText;
+            for (const slot of this.keySlotElements) {
+                const collected = this.player.keys[slot.id] === true;
+                slot.element.classList.toggle('opacity-40', !collected);
+                slot.element.classList.toggle('grayscale', !collected);
+                slot.element.classList.toggle('opacity-100', collected);
+                slot.element.classList.toggle('scale-110', collected);
             }
             this.hudCache.keyText = keyText;
         }
@@ -629,24 +513,24 @@ class Game {
         const secs = Math.floor(safeTime % 60).toString().padStart(2, '0');
         const timeText = `${mins}:${secs}`;
         if (this.hudCache.timeText !== timeText) {
-            this.gameTimeEl.innerText = timeText;
+            this.gameTimeElement.innerText = timeText;
             this.hudCache.timeText = timeText;
         }
 
         if (this.player.isSmall) {
             if (this.hudCache.isSmall !== true) {
-                this.fruitStatusEl.classList.remove('inactive');
+                this.shrinkStatusElement.classList.remove('hidden');
                 this.hudCache.isSmall = true;
             }
             const pct = Math.max(0, (this.player.shrinkTimer / this.player.maxShrinkDuration) * 100);
             const barPercent = Math.round(pct * 10) / 10;
             if (this.hudCache.barPercent !== barPercent) {
-                this.fruitBarEl.style.width = `${barPercent}%`;
+                this.shrinkBarElement.style.width = `${barPercent}%`;
                 this.hudCache.barPercent = barPercent;
             }
         } else {
             if (this.hudCache.isSmall !== false) {
-                this.fruitStatusEl.classList.add('inactive');
+                this.shrinkStatusElement.classList.add('hidden');
                 this.hudCache.isSmall = false;
             }
             this.hudCache.barPercent = null;

@@ -2,21 +2,23 @@
 
 ## 1. Visão de alto nível
 
-O projeto é uma aplicação estática: `index.html` carrega sete scripts clássicos na ordem `level-data.js → map.js → player.js → items.js → enemies.js → game.js → main.js`. As classes ficam no escopo global; não há bundler, framework ou dependência de runtime.
+O projeto é uma aplicação estática: `index.html` carrega scripts clássicos na ordem `levelData.js → collision.js → rankingUtils.js → audioService.js → rankingService.js → map.js → player.js → items.js → enemies.js → game.js → main.js`. As classes ficam no escopo global; não há bundler, framework ou dependência de runtime. A estilização usa Tailwind CSS via CDN.
 
 ```text
-index.html
-├── css/style.css
-├── assets/favicon-32.png
-├── assets/favicon-192.png
-└── js/
-    ├── level-data.js # grid 64×48, setores, portas, chaves, dutos e NPCs
-    ├── map.js        # motor: colisão, portas, grades, decorações
-    ├── player.js     # jogador, movimento, shrink, duto
-    ├── items.js      # chaves, frutas, partículas
-    ├── enemies.js    # alunos, professores e seguranças
-    ├── game.js       # loop, estados, input, câmera, HUD, lighting
-    └── main.js       # bootstrap no DOMContentLoaded
+index.html            # Tailwind CDN + HUD/overlays
+└── src/
+    ├── assets/favicon.svg
+    ├── data/levelData.js      # grid 64×48, setores, portas, chaves, dutos e NPCs
+    ├── utils/collision.js     # geometria pura compartilhada
+    ├── utils/rankingUtils.js  # formatação, sanitização e ordenação
+    ├── services/audioService.js   # sons procedurais
+    ├── services/rankingService.js # modal, API e fallback local
+    ├── map.js                 # motor: colisão, portas, grades, decorações
+    ├── entities/player.js     # jogador, movimento, shrink, duto
+    ├── entities/items.js      # chaves, frutas, partículas
+    ├── entities/enemies.js    # alunos, professores e seguranças
+    ├── game.js                # loop, estados, input, câmera, HUD, lighting
+    └── main.js                # bootstrap no DOMContentLoaded
 ```
 
 ## 2. Loop e estados
@@ -120,7 +122,7 @@ Contato com qualquer inimigo chama `finishRun('GAMEOVER')` no mesmo frame.
 `updateHUD()` faz dirty check de:
 
 - texto de chaves (`0/5`…`5/5`);
-- classes `.collected` dos cinco slots coloridos (`key-slot-1`…`key-slot-5`);
+- classes utilitárias dos cinco slots coloridos (`hud-key-slot-1`…`hud-key-slot-5`);
 - texto de tempo (`MM:SS`, nunca negativo);
 - visibilidade do card de fruta;
 - percentual da barra de shrink.
@@ -158,14 +160,14 @@ O canvas principal usa backing store `viewWidth * dpr` e transformação `setTra
 
 ## 12. Responsividade
 
-- Container com `width: min(960px, 96vw, 96vh * 1.6)` e `aspect-ratio: 16 / 10`.
+- Container com `w-[min(960px,96vw,calc(96vh*1.6))]` e `aspect-[16/10]` via Tailwind.
 - Canvas CSS em 100% do container.
 - Backing store ajustado por `devicePixelRatio`.
 - Media query reduz tipografia/HUD em telas pequenas e mostra aviso de que a experiência recomendada é desktop com teclado.
 
 ## 13. Tooling
 
-- `scripts/lint.js`: sintaxe via `node --check`, proíbe `debugger` e `console.log`, valida scripts referenciados no HTML.
+- `scripts/lint.js`: percorre `src/`, sintaxe via `node --check`, proíbe `debugger` e `console.log`, valida scripts locais referenciados no HTML (CDN é ignorado).
 - `tsconfig.json`: `allowJs`, `checkJs`, `noEmit`, `lib DOM`.
 - `tests/`: Vitest + loader `node:vm` dos scripts clássicos, sem alterar a arquitetura vanilla.
 
@@ -176,9 +178,10 @@ O canvas principal usa backing store `viewWidth * dpr` e transformação `setTra
 ```text
 ├── data/
 │   └── ranking.json          # criado em runtime pelo servidor (gitignored)
-├── js/
-│   ├── ranking.js            # cliente: modal, validação, fetch, fallback
-│   └── game.js               # chama Ranking.openVictory(...) em finishRun
+├── src/
+│   ├── services/rankingService.js  # modal, fetch e fallback
+│   ├── utils/rankingUtils.js       # formatação e validação
+│   └── game.js                     # chama RankingService.openVictory(...)
 ├── server.js                 # HTTP estático + API + RankingStore
 ├── tests/
 │   └── ranking.test.js       # unidade, integração HTTP e escrita concorrente
@@ -246,7 +249,7 @@ type RankingFile = {
 
 ### 14.6 Integração com o jogo
 
-- `js/ranking.js` é carregado depois de `game.js` e antes de `main.js`.
+- `src/services/rankingService.js` é carregado antes de `src/game.js`; `src/utils/rankingUtils.js` vem antes dele.
 - `finishRun('VICTORY')` chama `this.ranking?.openVictory(this.gameTime * 1000)`.
 - `resetRun()` fecha o modal e limpa o estado de envio.
 - O botão do HUD e `R` não podem reabrir o modal de uma vitória anterior.
@@ -262,15 +265,15 @@ type RankingFile = {
 
 ### 15.1 Mapa orientado a dados (implementado)
 
-O grid e as entidades saíram do construtor e vivem em `js/level-data.js`. O motor permanece em `js/map.js`:
+O grid e as entidades saíram do construtor e vivem em `src/data/levelData.js`. O motor permanece em `src/map.js`:
 
 ```text
-js/
-├── level-data.js       # grid 64×48, setores, portas, dutos, spawns
+src/
+├── data/levelData.js   # grid 64×48, setores, portas, dutos, spawns
 ├── map.js              # motor: colisão, portas, grades, desenho
-├── enemies.js          # Aluno, Professor, Segurança
+├── entities/enemies.js # Aluno, Professor, Segurança
 ├── game.js             # orquestração
-└── ranking.js          # planejado para a Entrega 1
+└── services/rankingService.js
 ```
 
 Estrutura do descritor:
