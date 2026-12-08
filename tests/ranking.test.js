@@ -158,6 +158,12 @@ describe('API HTTP /api/ranking', () => {
     });
   }
 
+  it('responde ao health check da plataforma', async () => {
+    const response = await fetch(`${baseUrl}/health`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: 'ok' });
+  });
+
   it('começa vazio e retorna o envelope do servidor', async () => {
     const response = await fetch(`${baseUrl}/api/ranking`);
     expect(response.status).toBe(200);

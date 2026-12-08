@@ -251,6 +251,11 @@ class RankingStore {
             return { entries: topEntries(envelope.entries), updatedAt: envelope.updatedAt };
         });
     }
+
+    /** Aguarda toda a fila de escrita pendente (usado no shutdown). */
+    flush() {
+        return this.queue;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -357,11 +362,20 @@ function resolveStaticPath(urlPath) {
 function createServer(options = {}) {
     const store = new RankingStore(options.rankingFile || process.env.RANKING_FILE || DEFAULT_RANKING_FILE);
 
-    return http.createServer(async (req, res) => {
+    const server = http.createServer(async (req, res) => {
         const method = req.method || 'GET';
         const url = new URL(req.url || '/', 'http://localhost');
 
         try {
+            if (url.pathname === '/health') {
+                if (method !== 'GET' && method !== 'HEAD') {
+                    sendJson(res, 405, { error: 'Método não permitido.' }, { Allow: 'GET, HEAD' });
+                    return;
+                }
+                sendJson(res, 200, { status: 'ok' });
+                return;
+            }
+
             if (url.pathname === '/api/ranking') {
                 if (method === 'GET') {
                     const data = await store.list();
@@ -446,13 +460,45 @@ function createServer(options = {}) {
             sendJson(res, status, { error: status === 413 ? 'Corpo grande demais.' : 'Erro interno.' });
         }
     });
+
+    // Exposto para o shutdown gracioso aguardar a fila de escrita.
+    /** @type {any} */ (server).rankingStore = store;
+    return server;
 }
 
 if (require.main === module) {
     const port = Number(process.env.PORT) || 3000;
-    createServer().listen(port, () => {
+    const server = createServer();
+    const store = /** @type {any} */ (server).rankingStore;
+
+    server.listen(port, () => {
         console.error(`School Escape disponível em http://localhost:${port}`);
     });
+
+    let shuttingDown = false;
+    /** @param {string} signal */
+    const shutdown = (signal) => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        console.error(`Recebido ${signal}; encerrando após a fila de escrita...`);
+
+        // Limite de segurança para não deixar o processo preso em conexões abertas.
+        const forceExit = setTimeout(() => process.exit(1), 10_000);
+        forceExit.unref();
+
+        server.close(async () => {
+            try {
+                await store.flush();
+            } finally {
+                clearTimeout(forceExit);
+                process.exit(0);
+            }
+        });
+        if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections();
+    };
+
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 module.exports = {

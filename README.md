@@ -117,6 +117,25 @@ O servidor nativo sobe em `http://localhost:3000` (configurável por `PORT`) e c
 
 O jogo é recomendado para **desktop com teclado**; não há controles por toque.
 
+## ☁️ Deploy (Render / Railway)
+
+O projeto roda como um serviço Node comum, com `npm start` (`node server.js`), sem dependências de runtime.
+
+| Variável | Uso |
+|---|---|
+| `PORT` | Porta HTTP injetada pela plataforma. Não fixe no código; o servidor usa `process.env.PORT` com fallback `3000`. |
+| `RANKING_FILE` | Caminho absoluto do ranking JSON **no disco persistente** (ex.: `/var/data/ranking.json`). Sem isso, o ranking é gravado em `data/ranking.json` e se perde a cada deploy/restart. |
+
+Passos:
+
+1. Configure o disco persistente na plataforma (Render Disk, Railway Volume ou equivalente) e monte-o, por exemplo, em `/var/data`.
+2. Defina `RANKING_FILE=/var/data/ranking.json`.
+3. Use `npm start` como comando de start e `/health` como health check (`200 { "status": "ok" }`).
+4. Mantenha **uma instância** enquanto o ranking for um arquivo JSON: a fila de escrita é por processo e múltiplas réplicas podem perder atualizações.
+5. O servidor trata `SIGTERM`/`SIGINT`: para de aceitar conexões, aguarda a fila de escrita terminar e só então encerra (com limite de segurança de 10 s).
+
+O `package.json` declara `"engines": { "node": ">=20.0.0" }` para builds reproduzíveis.
+
 ## 🏆 Ranking
 
 - `GET /api/ranking` retorna o Top 10 ordenado por `timeMs`.

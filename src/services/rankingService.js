@@ -110,7 +110,7 @@ class RankingService {
 
         if (typeof fetch === 'function' && window.location && window.location.protocol !== 'file:') {
             try {
-                const response = await fetch('/api/ranking', { headers: { Accept: 'application/json' } });
+                const response = await fetchWithTimeout('/api/ranking', { headers: { Accept: 'application/json' } });
                 if (response.ok) {
                     const data = await response.json();
                     this.serverAvailable = true;
@@ -184,7 +184,7 @@ class RankingService {
 
         if (this.serverAvailable) {
             try {
-                const response = await fetch('/api/ranking', {
+                const response = await fetchWithTimeout('/api/ranking', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                     body: JSON.stringify({ name: check.name, timeMs: this.timeMs })

@@ -8,6 +8,35 @@ const RANKING_MAX_ENTRIES = 1000;
 const RANKING_MAX_TIME_MS = 86_400_000;
 const RANKING_NAME_MIN_LENGTH = 2;
 const RANKING_NAME_MAX_LENGTH = 15;
+const RANKING_REQUEST_TIMEOUT_MS = 4000;
+
+/**
+ * Executa um fetch com timeout curto. Em timeout, aborta a requisição e
+ * rejeita, permitindo que o chamador caia no fallback local sem travar a UI.
+ * @param {string} url
+ * @param {RequestInit} [options]
+ * @param {number} [timeoutMs]
+ * @returns {Promise<Response>}
+ */
+async function fetchWithTimeout(url, options = {}, timeoutMs = RANKING_REQUEST_TIMEOUT_MS) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+            // Rejeita primeiro para que o erro observável seja o timeout,
+            // e depois aborta a requisição pendente.
+            reject(new Error('Tempo de resposta esgotado.'));
+            if (controller) controller.abort();
+        }, timeoutMs);
+    });
+    const request = fetch(url, controller ? { ...options, signal: controller.signal } : options);
+    try {
+        return await Promise.race([request, timeout]);
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
 
 /**
  * @param {number} timeMs
