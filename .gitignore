@@ -2,3 +2,7 @@ node_modules/
 coverage/
 dist/
 *.log
+# Ranking gravado em runtime pelo servidor (seed criado automaticamente)
+data/ranking.json
+data/ranking.json.bak
+data/*.tmp

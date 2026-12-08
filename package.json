@@ -4,6 +4,7 @@
   "private": true,
   "description": "Jogo 2D de escape escolar em HTML5 Canvas e JavaScript vanilla.",
   "scripts": {
+    "start": "node server.js",
     "lint": "node scripts/lint.js",
     "typecheck": "tsc --noEmit --allowJs --checkJs",
     "test": "vitest run"

@@ -12,6 +12,7 @@ O objetivo é **coletar as 5 chaves**, destravar as portas em cadeia e alcançar
 - **Dutos e grades:** dutos só podem ser atravessados no estado pequeno. Algumas grades são unidirecionais e só permitem entrar pelo lado liberado, embora sempre deixem sair.
 - **Inimigos:** alunos patrulham waypoints; professores pausam nos waypoints e enxergam em um cone de 120°/200 px dentro do próprio setor; seguranças perseguem o jogador no cone de visão. Paredes bloqueiam a visão.
 - **Iluminação:** o jogador carrega uma área de visão; o restante do mapa permanece escurecido.
+- **Ranking (v1.1.0):** ao vencer, o modal exibe o tempo em `MM:SS.mmm`, permite salvar o nome e mostra o Top 10. Com o servidor Node rodando, o ranking é gravado em `data/ranking.json`; em hospedagem estática ou `file://`, cai automaticamente para `localStorage` e permite exportar `ranking.json`.
 
 ## 🕹️ Controles
 
@@ -41,17 +42,21 @@ O input usa `KeyboardEvent.code`, portanto funciona independentemente do layout 
 ```text
 school-escape/
 ├── index.html
+├── server.js
 ├── README.md
 ├── package.json
 ├── tsconfig.json
 ├── css/
 │   └── style.css
+├── data/
+│   └── ranking.json      # criado em runtime pelo servidor
 ├── js/
 │   ├── level-data.js
 │   ├── map.js
 │   ├── player.js
 │   ├── items.js
 │   ├── enemies.js
+│   ├── ranking.js
 │   ├── game.js
 │   └── main.js
 ├── assets/
@@ -65,7 +70,9 @@ school-escape/
 │   └── lint.js
 └── tests/
     ├── helpers/load-game.js
-    └── map.test.js
+    ├── map.test.js
+    ├── ranking.test.js
+    └── stress.test.js
 ```
 
 | Arquivo | Responsabilidade |
@@ -75,8 +82,10 @@ school-escape/
 | `js/player.js` | Jogador, movimento, inventário, shrink e saída de dutos. |
 | `js/items.js` | Chaves, frutas e partículas. |
 | `js/enemies.js` | Alunos patrulhadores, professores com cone amplo e seguranças com lanterna. |
+| `js/ranking.js` | Modal de ranking, validação de nome, API, fallback local e exportação JSON. |
 | `js/game.js` | Loop, estados, input, câmera, HUD, reset, fim de partida e iluminação. |
 | `js/main.js` | Bootstrap do jogo no `DOMContentLoaded`. |
+| `server.js` | Servidor HTTP nativo: estáticos + `GET/POST /api/ranking` com escrita atômica. |
 
 ## 🚀 Como executar
 
@@ -87,9 +96,24 @@ Pré-requisitos:
 
 Opção mais simples:
 
-1. Abra `index.html` diretamente no navegador.
+1. Abra `index.html` diretamente no navegador (o ranking funciona em `localStorage`).
 
-Ou use um servidor local, como a extensão **Live Server** do VS Code. O jogo é recomendado para **desktop com teclado**; não há controles por toque.
+Para habilitar o ranking no servidor:
+
+```bash
+npm start
+```
+
+O servidor nativo sobe em `http://localhost:3000` (configurável por `PORT`) e cria `data/ranking.json` na primeira gravação. O arquivo pode ser redirecionado com `RANKING_FILE`.
+
+O jogo é recomendado para **desktop com teclado**; não há controles por toque.
+
+## 🏆 Ranking
+
+- `GET /api/ranking` retorna o Top 10 ordenado por `timeMs`.
+- `POST /api/ranking` valida nome (2–15 caracteres, sem HTML/controles) e tempo (0–24 h), grava de forma atômica e devolve a posição conquistada.
+- Sem servidor (GitHub Pages, `file://`), o ranking usa `localStorage` com um selo “Ranking local” e o botão **Exportar ranking.json**.
+- Nomes são sempre renderizados via `textContent`, nunca como HTML.
 
 ## 🧪 Tooling
 
@@ -102,7 +126,7 @@ npm test
 
 - `npm run lint`: verifica sintaxe dos JS, proíbe `debugger`/`console.log` de produção e confere os scripts referenciados no HTML.
 - `npm run typecheck`: roda `tsc --noEmit --allowJs --checkJs` com os contratos JSDoc.
-- `npm test`: roda os testes Vitest de integridade do mapa 64 × 48, waypoints dos 27 NPCs, professor, grades unidirecionais e alcançabilidade BFS de estado `(tile, chaves, pequeno)`.
+- `npm test`: roda os testes Vitest de integridade do mapa 64 × 48, waypoints dos 27 NPCs, professor, grades unidirecionais, alcançabilidade BFS de estado `(tile, chaves, pequeno)`, ranking (validação, ordenação, API e escrita concorrente) e estresse de update com 27 NPCs.
 
 A documentação detalhada fica em [`docs/requirements.md`](docs/requirements.md), [`docs/architecture.md`](docs/architecture.md) e [`docs/checklist.md`](docs/checklist.md).
 

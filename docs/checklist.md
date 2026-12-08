@@ -6,9 +6,11 @@
 - [x] **P1 concluída:** input por `Set`/`code`, estados finais estáveis, otimizações de loop/HUD/culling, favicons, responsividade, documentação e tooling.
 - [x] **Higienização final concluída:** asset obsoleto removido, código morto removido e repositório Git inicializado.
 - [x] **P2.0 — Balanceamento histórico:** seguranças do corredor principal reduzidos de 3 para 1; substituído pelo balanceamento da Escola Completa.
-- [ ] **Entrega 1 — Ranking JSON:** planejamento aprovado, implementação pendente.
+- [x] **Entrega 1 — Ranking JSON implementada:** servidor Node nativo, API, fallback local, modal e exportação.
 - [x] **Entrega 2 (Entrega A) — Escola Completa implementada:** mapa 64 × 48, 5 chaves/portas/dutos, 27 NPCs, Professor, HUD e testes.
-- [ ] **Entrega 2 (parte B) — performance avançada:** update 15 Hz fora da câmera, buckets espaciais, chunks e teste de estresse pendentes.
+- [x] **Entrega 2 (parte B) — escala:** update de NPCs fora da câmera a 15 Hz e teste de estresse de update.
+- [ ] **Opcional futuro:** buckets espaciais por setor e cache de chunks pré-renderizados.
+- [x] **v1.1.0:** versão, `npm start`, README e testes atualizados.
 
 ## Gameplay e input
 
@@ -113,21 +115,22 @@
 - [x] `npm run typecheck` passando.
 - [x] `npm test` passando.
 
-## Entrega 1 — Ranking JSON (planejado)
+## Entrega 1 — Ranking JSON
 
-- [ ] Modal de vitória solicita nome (2–15 caracteres) e mostra `MM:SS.mmm`.
-- [ ] Nome sanitizado contra HTML; renderização via `textContent`.
-- [ ] Contrato `{ id, name, timeMs, formattedTime, date }` implementado.
-- [ ] Ordenação por `timeMs` com desempate determinístico.
-- [ ] Top 10 exibido após salvar.
-- [ ] `GET /api/ranking` e `POST /api/ranking` implementados em Node.js.
-- [ ] Persistência atômica em `data/ranking.json` com fila de escrita.
-- [ ] Validação de nome/tempo repetida no servidor.
-- [ ] Fallback `localStorage` + selo “Ranking local”.
-- [ ] Exportação de `ranking.json` por download.
-- [ ] Testes de validação, XSS, ordenação, Top 10, escrita concorrente e JSON corrompido.
-- [ ] Acessibilidade do modal (foco preso, `Esc`, `aria-live`).
-- [ ] `npm run lint`, `npm run typecheck` e `npm test` verdes.
+- [x] Modal de vitória solicita nome (2–15 caracteres) e mostra `MM:SS.mmm`.
+- [x] Nome sanitizado contra HTML; renderização via `textContent`.
+- [x] Contrato `{ id, name, timeMs, formattedTime, date }` implementado.
+- [x] Ordenação por `timeMs` com desempate determinístico.
+- [x] Top 10 exibido após salvar.
+- [x] `GET /api/ranking` e `POST /api/ranking` implementados em Node.js nativo (`server.js`).
+- [x] Persistência atômica em `data/ranking.json` com fila de escrita.
+- [x] Validação de nome/tempo repetida no servidor.
+- [x] Fallback `localStorage` + selo “Ranking local”.
+- [x] Exportação de `ranking.json` por download.
+- [x] Testes de validação, XSS, ordenação, Top 10, escrita concorrente e JSON corrompido.
+- [x] Acessibilidade do modal (`role="dialog"`, `aria-modal`, `Esc`, `aria-live`).
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes.
+- [ ] Foco preso (focus trap) completo — `Esc` e foco inicial já implementados.
 
 ## Entrega 2 — Escola Completa (Entrega A)
 
@@ -144,9 +147,9 @@
 - [x] BFS de estado `(tile, chaves, pequeno)` cobrindo as 5 chaves e a saída.
 - [x] Softlock zero comprovado por teste para a progressão e as grades.
 - [x] HUD, toasts e README/documentação atualizados.
-- [ ] Update de NPCs fora da câmera a 15 Hz.
-- [ ] Buckets espaciais e cache opcional de chunks.
-- [ ] Teste de estresse com 27 NPCs mantendo 60 FPS.
+- [x] Update de NPCs fora da câmera a 15 Hz com dt acumulado.
+- [x] Teste de estresse de update com 27 NPCs abaixo do orçamento de 16,6 ms.
+- [ ] Buckets espaciais e cache opcional de chunks (opcional futuro).
 
 ## Aprovação
 

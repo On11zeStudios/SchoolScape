@@ -22,6 +22,11 @@ const MOVEMENT_CODES = new Set([
 // Mantém 90% da posição da câmera por frame a 60 FPS, independentemente do FPS.
 const CAMERA_RETENTION_PER_SECOND = Math.pow(0.9, 60);
 
+// NPCs fora da câmera patrulham a 15 Hz com dt acumulado; os visíveis
+// continuam atualizando a cada frame para animação e cones suaves.
+const NPC_OFFSCREEN_HZ = 15;
+const NPC_OFFSCREEN_TICK = 1 / NPC_OFFSCREEN_HZ;
+
 class AudioEngine {
     constructor() {
         /** @type {AudioContext|null} */
@@ -163,6 +168,7 @@ class Game {
 
         this.applyCanvasResolution();
         this.setupUI();
+        this.ranking = typeof Ranking !== 'undefined' ? new Ranking(this) : null;
         this.resetRun();
     }
 
@@ -246,6 +252,11 @@ class Game {
             this.audio.enabled = !this.audio.enabled;
             document.getElementById('sound-toggle').innerText = this.audio.enabled ? '🔊' : '🔇';
         });
+
+        const rankingViewBtn = document.getElementById('ranking-view-btn');
+        if (rankingViewBtn && this.ranking) {
+            rankingViewBtn.addEventListener('click', () => this.ranking?.openViewer());
+        }
     }
 
     /**
@@ -312,6 +323,7 @@ class Game {
 
         this.gameTime = 0;
         this.lastLockNotify = 0;
+        this.npcTickAccumulator = 0;
         this.needsRender = true;
 
         if (this.toastTimeout) {
@@ -323,6 +335,7 @@ class Game {
 
         this.hud.classList.add('hidden');
         this.hideEndScreens();
+        if (this.ranking) this.ranking.close();
 
         this.lastTime = performance.now();
     }
@@ -446,6 +459,7 @@ class Game {
 
             this.victoryScreen.classList.remove('hidden');
             this.victoryScreen.classList.add('active');
+            if (this.ranking) this.ranking.openVictory(this.gameTime * 1000);
         } else {
             this.audio.playGameOverSound();
             this.gameOverScreen.classList.remove('hidden');
@@ -532,8 +546,19 @@ class Game {
             }
         });
 
+        // Throttling: fora da câmera os NPCs acumulam dt e só atualizam a 15 Hz.
+        this.npcTickAccumulator = (this.npcTickAccumulator || 0) + dt;
+        let offscreenDt = 0;
+        if (this.npcTickAccumulator >= NPC_OFFSCREEN_TICK) {
+            offscreenDt = this.npcTickAccumulator;
+            this.npcTickAccumulator %= NPC_OFFSCREEN_TICK;
+        }
+        const stepFor = (entity, margin) =>
+            this.isInCameraView(entity.x, entity.y, margin) ? dt : offscreenDt;
+
         for (const s of this.students) {
-            s.update(dt, this.map);
+            const step = stepFor(s, 60);
+            if (step > 0) s.update(step, this.map);
             if (Math.hypot(this.player.x - s.x, this.player.y - s.y) < (this.player.radius + s.radius)) {
                 this.finishRun('GAMEOVER');
                 return;
@@ -541,7 +566,8 @@ class Game {
         }
 
         for (const p of this.professors) {
-            p.update(this.player, this.map, dt, () => this.audio.playAlertSound(), this.camera);
+            const step = stepFor(p, p.fovDistance);
+            if (step > 0) p.update(this.player, this.map, step, () => this.audio.playAlertSound(), this.camera);
             if (Math.hypot(this.player.x - p.x, this.player.y - p.y) < (this.player.radius + p.radius)) {
                 this.finishRun('GAMEOVER');
                 return;
@@ -549,7 +575,8 @@ class Game {
         }
 
         for (const g of this.guards) {
-            g.update(this.player, this.map, dt, () => this.audio.playAlertSound(), this.camera);
+            const step = stepFor(g, g.fovDistance);
+            if (step > 0) g.update(this.player, this.map, step, () => this.audio.playAlertSound(), this.camera);
             if (Math.hypot(this.player.x - g.x, this.player.y - g.y) < (this.player.radius + g.radius)) {
                 this.finishRun('GAMEOVER');
                 return;

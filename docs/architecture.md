@@ -169,24 +169,20 @@ O canvas principal usa backing store `viewWidth * dpr` e transformação `setTra
 - `tsconfig.json`: `allowJs`, `checkJs`, `noEmit`, `lib DOM`.
 - `tests/`: Vitest + loader `node:vm` dos scripts clássicos, sem alterar a arquitetura vanilla.
 
-## 14. Planejamento — Ranking com backend JSON
+## 14. Ranking com backend JSON (implementado)
 
-### 14.1 Estrutura prevista
+### 14.1 Estrutura
 
 ```text
 ├── data/
-│   └── ranking.json          # criado em runtime pelo servidor
+│   └── ranking.json          # criado em runtime pelo servidor (gitignored)
 ├── js/
 │   ├── ranking.js            # cliente: modal, validação, fetch, fallback
 │   └── game.js               # chama Ranking.openVictory(...) em finishRun
-├── server/
-│   ├── index.js              # HTTP estático + API
-│   ├── ranking-store.js      # leitura, ordenação, escrita atômica
-│   └── validation.js         # regras compartilhadas de nome/tempo
+├── server.js                 # HTTP estático + API + RankingStore
 ├── tests/
-│   ├── ranking.test.js       # unidade: validação, formatação, Top 10
-│   └── ranking-api.test.js   # integração com arquivo temporário
-└── index.html                # modal + templates
+│   └── ranking.test.js       # unidade, integração HTTP e escrita concorrente
+└── index.html                # modal de ranking
 ```
 
 ### 14.2 Fluxo cliente
@@ -204,8 +200,9 @@ finishRun('VICTORY')
 
 - O cliente nunca calcula `id`, `date` nem `formattedTime` autoritativos; em modo servidor esses campos vêm da resposta.
 - O tempo enviado é arredondado para inteiro e limitado a 24 h.
-- O modal é um `<dialog>` com fallback CSS para navegadores antigos.
+- O modal é uma `div` com `role="dialog"`, `aria-modal="true"` e fechamento por `Esc`; não depende de `<dialog>`.
 - O jogo permanece em `VICTORY`; o modal não volta para `PLAYING`.
+- O ranking também pode ser consultado na tela inicial (modo somente leitura).
 
 ### 14.3 Contrato e persistência
 
@@ -356,4 +353,4 @@ Segurança  → patrulha, cone 60°/190 px, persegue 4 s, estado CHASE
 7. **Testes:** BFS de estado e estresse de frame.
 8. **Docs:** checklist e README antes do merge.
 
-Status da Entrega A: fases 1–5 e 7 (BFS de estado) concluídas. Atualização em 15 Hz, buckets espaciais, cache de chunks e teste de estresse continuam pendentes.
+Status v1.1.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, além do update de NPCs fora da câmera a 15 Hz e do teste de estresse de update. Buckets espaciais e cache de chunks seguem como otimizações opcionais futuras.

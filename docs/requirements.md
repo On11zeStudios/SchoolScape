@@ -301,7 +301,7 @@ Total: **15 alunos, 7 professores e 5 seguranças = 27 NPCs**, com pelo menos um
 7. Testes de integridade e alcançabilidade passando para o mapa novo.
 8. Documentação e checklist atualizados antes da implementação.
 
-### 10.10 Status da Entrega A
+### 10.10 Status v1.1.0
 
 Implementado:
 
@@ -310,12 +310,13 @@ Implementado:
 - 5 chaves, 5 portas por ID e 5 dutos, com 4 grades unidirecionais;
 - 27 NPCs e `ProfessorEnemy` com cone 120°/200 px, pausa de 1,5 s e leash de setor;
 - culling de cones/raycast antes da renderização;
+- update de NPCs fora da câmera a 15 Hz com `dt` acumulado;
+- teste de estresse de update com 27 NPCs abaixo de 16,6 ms por frame;
 - HUD com cinco slots coloridos e toasts de chave/porta;
-- testes de estrutura, waypoints, BFS de estado, grades e Professor.
+- ranking JSON com servidor Node nativo, fallback local e exportação;
+- testes de estrutura, waypoints, BFS de estado, grades, Professor, ranking e estresse.
 
-Pendente para uma próxima entrega:
+Opcional futuro:
 
-- atualização de NPCs fora da câmera a 15 Hz;
 - buckets espaciais por setor e cache de chunks;
-- teste de estresse automatizado de 60 FPS;
-- ranking JSON da Entrega 1.
+- teste de estresse de renderização em navegador (o teste atual mede o update).
