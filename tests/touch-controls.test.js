@@ -147,6 +147,26 @@ describe('integração com o jogo', () => {
     expect(game.touchJoystick.enabled).toBe(true);
   });
 
+  it('adapta viewWidth à proporção real da tela touch mantendo 600 de altura lógica', () => {
+    const game = createGame();
+    game.isTouchDevice = true;
+    game.container = { style: {}, getBoundingClientRect: () => ({ width: 800, height: 360 }) };
+    game.detectPortrait = () => false;
+
+    game.handleViewportChange();
+    expect(game.viewHeight).toBe(600);
+    expect(game.viewWidth).toBe(1333); // round(600 * 800 / 360)
+    expect(game.camera.width).toBe(1333);
+    expect(game.camera.height).toBe(600);
+    expect(game.canvas.width).toBe(1333);
+
+    // Desktop volta ao palco 960×600.
+    game.isTouchDevice = false;
+    game.handleViewportChange();
+    expect(game.viewWidth).toBe(960);
+    expect(game.viewHeight).toBe(600);
+  });
+
   it('move o Player com entrada analógica e mantém o teclado funcionando', () => {
     const game = createGame();
     const player = new Player(260, 260);

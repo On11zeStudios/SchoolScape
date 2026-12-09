@@ -195,6 +195,20 @@
 - [x] Testes de vetor/deadzone/reset, pausa por orientação e integração joystick + teclado.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (54 testes).
 
+## Viewport mobile e GitHub Pages
+
+- [x] Todos os `.md` normalizados para UTF-8 sem BOM (Windows-1252 corrigido).
+- [x] `scripts/lint.js` rejeita `.md`, `.js`, `.html` e `.json` com bytes inválidos em UTF-8.
+- [x] `.nojekyll` na raiz para o GitHub Pages servir `index.html` e `src/` diretamente.
+- [x] Desktop mantém o palco 960×600 (16:10) centralizado.
+- [x] Touch ocupa 100vw × 100dvh, com `viewWidth = round(600 × largura / altura)` e altura lógica 600.
+- [x] `window.resize` e `window.visualViewport.resize` atualizam câmera, culling, joystick e iluminação.
+- [x] Botão `⛶` no HUD alterna Fullscreen API (com prefixo webkit quando necessário).
+- [x] Safe areas (`env(safe-area-inset-*)`) no HUD e no container do joystick.
+- [x] Overlays com `max-h-[calc(100dvh-16px)]` e espaçamento compacto em alturas ≤ 420px.
+- [x] Teste de `viewWidth` dinâmico (800×360 → 1333) além do padrão 960×600.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (55 testes).
+
 ## Comandos
 
 ```bash

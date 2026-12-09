@@ -88,13 +88,61 @@ class Game {
         return height > width;
     }
 
-    /** Reavalia orientação, overlay de rotação e visibilidade do joystick. */
+    /**
+     * Em touch o container ocupa a viewport dinâmica inteira; no desktop
+     * permanece o palco 960×600 (16:10) centralizado.
+     */
+    applyViewportLayout() {
+        if (!this.container) return;
+        if (this.isTouchDevice) {
+            this.container.style.width = '100vw';
+            this.container.style.height = '100dvh';
+            this.container.style.aspectRatio = 'auto';
+            this.container.style.borderRadius = '0';
+        } else {
+            this.container.style.width = '';
+            this.container.style.height = '';
+            this.container.style.aspectRatio = '';
+            this.container.style.borderRadius = '';
+        }
+    }
+
+    /**
+     * Mantém a altura lógica em 600 e deriva a largura da proporção real,
+     * preservando a escala dos sprites e evitando distorção/cortes.
+     */
+    updateViewportMetrics() {
+        if (!this.isTouchDevice) {
+            this.viewWidth = DESIGN_WIDTH;
+            this.viewHeight = DESIGN_HEIGHT;
+            return;
+        }
+
+        const rect = this.container && typeof this.container.getBoundingClientRect === 'function'
+            ? this.container.getBoundingClientRect()
+            : { width: 0, height: 0 };
+        const width = rect.width || (typeof window !== 'undefined' && window.innerWidth) || DESIGN_WIDTH;
+        const height = rect.height || (typeof window !== 'undefined' && window.innerHeight) || DESIGN_HEIGHT;
+
+        this.viewHeight = DESIGN_HEIGHT;
+        this.viewWidth = Math.max(1, Math.round(DESIGN_HEIGHT * (width / Math.max(1, height))));
+    }
+
+    /** Reavalia orientação, overlay de rotação, viewport e visibilidade do joystick. */
     handleViewportChange() {
         this.isPortraitBlocked = this.isTouchDevice && this.detectPortrait();
         if (this.orientationOverlay) {
             this.orientationOverlay.classList.toggle('hidden', !this.isPortraitBlocked);
             this.orientationOverlay.classList.toggle('flex', this.isPortraitBlocked);
         }
+
+        this.applyViewportLayout();
+        this.updateViewportMetrics();
+        if (this.camera) {
+            this.camera.width = this.viewWidth;
+            this.camera.height = this.viewHeight;
+        }
+
         this.updateTouchControls();
         this.applyCanvasResolution();
     }
@@ -134,6 +182,7 @@ class Game {
     }
 
     setupUI() {
+        this.container = document.getElementById('game-container');
         this.startScreen = document.getElementById('start-screen');
         this.gameOverScreen = document.getElementById('game-over-screen');
         this.victoryScreen = document.getElementById('victory-screen');
@@ -150,6 +199,7 @@ class Game {
         this.toastElement = document.getElementById('toast-notification');
         this.toastMessageElement = document.getElementById('toast-message');
         this.orientationOverlay = document.getElementById('mobile-orientation-overlay');
+        this.fullscreenButton = document.getElementById('hud-fullscreen-btn');
     }
 
     bindEvents() {
@@ -183,6 +233,9 @@ class Game {
         });
         window.addEventListener('resize', () => this.handleViewportChange());
         window.addEventListener('orientationchange', () => this.handleViewportChange());
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => this.handleViewportChange());
+        }
 
         document.getElementById('start-game-btn').addEventListener('click', () => this.startGame());
         document.getElementById('game-over-restart-btn').addEventListener('click', () => this.startGame());
@@ -197,6 +250,33 @@ class Game {
         const rankingViewButton = document.getElementById('ranking-view-btn');
         if (rankingViewButton && this.rankingService) {
             rankingViewButton.addEventListener('click', () => this.rankingService?.openViewer());
+        }
+
+        if (this.fullscreenButton) {
+            const root = document.documentElement;
+            const canFullscreen = Boolean(root && (root.requestFullscreen || /** @type {any} */ (root).webkitRequestFullscreen));
+            if (!canFullscreen) this.fullscreenButton.classList.add('hidden');
+            this.fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
+        }
+    }
+
+    /** Alterna tela cheia quando o navegador suporta (com prefixo webkit no mobile). */
+    toggleFullscreen() {
+        const root = /** @type {any} */ (document.documentElement);
+        if (!root) return;
+
+        const documentAny = /** @type {any} */ (document);
+        const fullscreenElement = document.fullscreenElement || documentAny.webkitFullscreenElement;
+        if (fullscreenElement) {
+            const exit = document.exitFullscreen || documentAny.webkitExitFullscreen;
+            if (exit) exit.call(document);
+            return;
+        }
+
+        const request = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (request) {
+            const result = request.call(root);
+            if (result && typeof result.catch === 'function') result.catch(() => {});
         }
     }
 

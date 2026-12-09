@@ -122,7 +122,7 @@ npm start
 
 O servidor nativo sobe em `http://localhost:3000` (configurável por `PORT`) e cria `data/ranking.json` na primeira gravação. O arquivo pode ser redirecionado com `RANKING_FILE`.
 
-No desktop, use **teclado**. Em dispositivos touch, gire o aparelho para **landscape** e use o joystick virtual; em retrato o jogo pausa com um aviso de rotação.
+No desktop, use **teclado**. Em dispositivos touch, gire o aparelho para **landscape** e use o joystick virtual; em retrato o jogo pausa com um aviso de rotação. O botão **⛶** do HUD ativa a tela cheia quando o navegador suporta a Fullscreen API.
 
 ## ☁️ Deploy (Render / Railway)
 
