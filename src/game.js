@@ -54,7 +54,55 @@ class Game {
         this.applyCanvasResolution();
         this.setupUI();
         this.rankingService = typeof RankingService !== 'undefined' ? new RankingService(this) : null;
+
+        this.isTouchDevice = this.detectTouchDevice();
+        this.isPortraitBlocked = false;
+        this.touchJoystick = typeof TouchJoystick !== 'undefined'
+            ? new TouchJoystick({
+                baseElement: document.getElementById('touch-joystick'),
+                knobElement: document.getElementById('touch-joystick-knob')
+            })
+            : null;
+
         this.resetRun();
+        this.handleViewportChange();
+    }
+
+    /** @returns {boolean} */
+    detectTouchDevice() {
+        if (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) return true;
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+            return window.matchMedia('(pointer: coarse)').matches;
+        }
+        return false;
+    }
+
+    /** @returns {boolean} */
+    detectPortrait() {
+        if (typeof window === 'undefined') return false;
+        if (typeof window.matchMedia === 'function') {
+            return window.matchMedia('(orientation: portrait)').matches;
+        }
+        const width = window.innerWidth || 0;
+        const height = window.innerHeight || 0;
+        return height > width;
+    }
+
+    /** Reavalia orientação, overlay de rotação e visibilidade do joystick. */
+    handleViewportChange() {
+        this.isPortraitBlocked = this.isTouchDevice && this.detectPortrait();
+        if (this.orientationOverlay) {
+            this.orientationOverlay.classList.toggle('hidden', !this.isPortraitBlocked);
+            this.orientationOverlay.classList.toggle('flex', this.isPortraitBlocked);
+        }
+        this.updateTouchControls();
+        this.applyCanvasResolution();
+    }
+
+    updateTouchControls() {
+        if (!this.touchJoystick) return;
+        const enabled = this.isTouchDevice && !this.isPortraitBlocked && this.state === 'PLAYING';
+        this.touchJoystick.setEnabled(enabled);
     }
 
     /** Ajusta o backing store do canvas ao devicePixelRatio atual. */
@@ -101,6 +149,7 @@ class Game {
         this.finalTimeElement = document.getElementById('victory-final-time');
         this.toastElement = document.getElementById('toast-notification');
         this.toastMessageElement = document.getElementById('toast-message');
+        this.orientationOverlay = document.getElementById('mobile-orientation-overlay');
     }
 
     bindEvents() {
@@ -121,12 +170,19 @@ class Game {
             this.handleKey(e.code, false);
         });
 
-        // Evita teclas "presas" ao trocar de aba/janela.
-        window.addEventListener('blur', () => this.clearInput());
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) this.clearInput();
+        // Evita teclas/joystick "presos" ao trocar de aba/janela.
+        window.addEventListener('blur', () => {
+            this.clearInput();
+            if (this.touchJoystick) this.touchJoystick.reset();
         });
-        window.addEventListener('resize', () => this.applyCanvasResolution());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.clearInput();
+                if (this.touchJoystick) this.touchJoystick.reset();
+            }
+        });
+        window.addEventListener('resize', () => this.handleViewportChange());
+        window.addEventListener('orientationchange', () => this.handleViewportChange());
 
         document.getElementById('start-game-btn').addEventListener('click', () => this.startGame());
         document.getElementById('game-over-restart-btn').addEventListener('click', () => this.startGame());
@@ -197,7 +253,9 @@ class Game {
             up: false,
             down: false,
             left: false,
-            right: false
+            right: false,
+            x: 0,
+            y: 0
         };
         this.hudCache = {
             keyText: null,
@@ -221,6 +279,9 @@ class Game {
         this.hud.classList.add('hidden');
         this.hideEndScreens();
         if (this.rankingService) this.rankingService.close();
+
+        if (this.touchJoystick) this.touchJoystick.reset();
+        this.updateTouchControls();
 
         this.lastTime = performance.now();
     }
@@ -315,6 +376,7 @@ class Game {
         this.startScreen.classList.add('hidden');
         this.hud.classList.remove('hidden');
 
+        this.updateTouchControls();
         this.updateHUD();
     }
 
@@ -327,6 +389,8 @@ class Game {
         this.state = result;
         this.hud.classList.add('hidden');
         this.needsRender = true;
+        if (this.touchJoystick) this.touchJoystick.reset();
+        this.updateTouchControls();
 
         // Oculta as duas telas antes de ativar apenas a correta.
         this.hideEndScreens();
@@ -349,9 +413,16 @@ class Game {
 
     /** @param {number} dt */
     update(dt) {
-        if (this.state !== 'PLAYING') return;
+        // Bloqueio de orientação em portrait pausa o mundo até girar para landscape.
+        if (this.state !== 'PLAYING' || this.isPortraitBlocked) return;
 
         this.gameTime += dt;
+
+        const joystickVector = this.touchJoystick && this.touchJoystick.enabled
+            ? this.touchJoystick.vector
+            : { x: 0, y: 0 };
+        this.input.x = joystickVector.x;
+        this.input.y = joystickVector.y;
 
         this.player.update(this.input, this.map, dt, this.particleSystem);
 

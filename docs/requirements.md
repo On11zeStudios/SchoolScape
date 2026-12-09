@@ -20,7 +20,8 @@ School Escape Ã© um jogo 2D de fuga escolar feito em HTML5 Canvas + JavaScript v
 
 | AÃ§Ã£o | Entrada |
 |---|---|
-| Mover | `W`, `A`, `S`, `D` ou setas |
+| Mover (desktop) | `W`, `A`, `S`, `D` ou setas |
+| Mover (touch) | Joystick virtual analÃ³gico (landscape) |
 | Reiniciar partida | `R` |
 | Alternar som | BotÃ£o ðŸ”Š no HUD |
 | Reiniciar pelo HUD | BotÃ£o ðŸ”„ no HUD |
@@ -320,3 +321,27 @@ Opcional futuro:
 
 - buckets espaciais por setor e cache de chunks;
 - teste de estresse de renderizaÃ§Ã£o em navegador (o teste atual mede o update).
+
+## 11. Suporte Mobile (touch)
+
+### 11.1 Detecção e orientação
+
+- Dispositivo touch detectado por `maxTouchPoints > 0` ou mídia `(pointer: coarse)`.
+- Em touch, o antigo aviso de desktop é substituído pelo overlay `mobile-orientation-overlay`, exibido apenas em modo retrato.
+- O overlay instrui a girar o aparelho para landscape com ícone SVG animado de rotação.
+- Enquanto o overlay estiver visível durante uma partida, `Game.update()` retorna imediatamente (mundo pausado). Ao girar para landscape, a atualização retoma.
+- Viewport com `maximum-scale=1`, `user-scalable=no` e `viewport-fit=cover`; `body` usa `touch-action: none`, `overscroll-behavior: none` e altura `100dvh`.
+
+### 11.2 Joystick virtual
+
+- Um único joystick no canto inferior esquerdo, visível apenas em touch + landscape + `state === 'PLAYING'`.
+- Pointer Events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) com rastreamento de `pointerId`: apenas um dedo controla o joystick, sem interferir nos botões do HUD.
+- Deadzone `JOYSTICK_DEADZONE = 0.15` e raio máximo `JOYSTICK_MAX_RADIUS` (padrão 48 px).
+- Vetor normalizado `{ x, y }` reescalado após a deadzone, permitindo movimento analógico em 360°.
+- Reset imediato em `pointercancel`/`pointerup` do ponteiro ativo, `window.blur`, `visibilitychange`, `resetRun()` e `finishRun()`.
+- Teclado e joystick coexistem: o vetor analógico tem prioridade quando presente; caso contrário, `WASD`/setas continuam funcionando.
+
+### 11.3 Layout mobile
+
+- HUD, modais de início, vitória/ranking e game over são compactados em telas landscape curtas (ex.: 640×360 a 932×430) com variantes Tailwind de largura e altura.
+- O joystick fica na parte inferior esquerda, sem sobrepor o HUD superior.

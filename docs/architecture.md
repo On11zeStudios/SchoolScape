@@ -2,7 +2,7 @@
 
 ## 1. Visão de alto nível
 
-O projeto é uma aplicação estática: `index.html` carrega scripts clássicos na ordem `levelData.js → collision.js → rankingUtils.js → audioService.js → rankingService.js → map.js → player.js → items.js → enemies.js → game.js → main.js`. As classes ficam no escopo global; não há bundler, framework ou dependência de runtime. A estilização usa Tailwind CSS via CDN.
+O projeto é uma aplicação estática: `index.html` carrega scripts clássicos na ordem `levelData.js → collision.js → touchControls.js → rankingUtils.js → audioService.js → rankingService.js → map.js → player.js → items.js → enemies.js → game.js → main.js`. As classes ficam no escopo global; não há bundler, framework ou dependência de runtime. A estilização usa Tailwind CSS via CDN.
 
 ```text
 index.html            # Tailwind CDN + HUD/overlays
@@ -10,6 +10,7 @@ index.html            # Tailwind CDN + HUD/overlays
     ├── assets/favicon.svg
     ├── data/levelData.js      # grid 64×48, setores, portas, chaves, dutos e NPCs
     ├── utils/collision.js     # geometria pura compartilhada
+    ├── utils/touchControls.js # joystick virtual (Pointer Events)
     ├── utils/rankingUtils.js  # formatação, sanitização e ordenação
     ├── services/audioService.js   # sons procedurais
     ├── services/rankingService.js # modal, API e fallback local
@@ -45,6 +46,8 @@ O flag `needsRender` cobre o primeiro frame, mudanças de resolução e transiç
 - `clearInput()` é chamado em `window.blur` e em `visibilitychange` quando a aba fica oculta.
 - `KeyR` reinicia a partida; setas e WASD têm `preventDefault`.
 - O uso de `code` evita dependência de layout e o uso de `Set` permite múltiplas teclas equivalentes.
+- Em touch, `TouchJoystick` expõe um vetor analógico `{ x, y }` que `Game` repassa em `input.x`/`input.y`; `Player` usa o analógico quando a magnitude passa de `0.05` e recai nos booleanos de teclado caso contrário.
+- `Game.update()` retorna imediatamente quando `isPortraitBlocked` está ativo (touch em retrato).
 
 ## 4. Câmera e movimento
 
@@ -357,3 +360,14 @@ Segurança  → patrulha, cone 60°/190 px, persegue 4 s, estado CHASE
 8. **Docs:** checklist e README antes do merge.
 
 Status v1.1.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, além do update de NPCs fora da câmera a 15 Hz e do teste de estresse de update. Buckets espaciais e cache de chunks seguem como otimizações opcionais futuras.
+
+## 16. Mobile e controles touch
+
+- `TouchJoystick` (`src/utils/touchControls.js`) escuta `pointerdown` na base e `pointermove`/`pointerup`/`pointercancel` em `window`, filtrando pelo `pointerId` ativo.
+- `computeJoystickVector(deltaX, deltaY, maxRadius, deadzone)` � pura: limita a dist�ncia ao raio, aplica a deadzone e reescala a magnitude para `[0, 1]` preservando a dire��o.
+- `Game` decide a visibilidade do joystick e do overlay de orienta��o em `handleViewportChange()`:
+  - overlay vis�vel somente em touch + retrato;
+  - joystick habilitado somente em touch + landscape + `PLAYING`;
+  - `update()` pausado enquanto o overlay de retrato estiver ativo.
+- `resetRun()`, `finishRun()`, `blur` e `visibilitychange` chamam `TouchJoystick.reset()`.
+- O layout usa apenas utilit�rios Tailwind, incluindo variantes arbitr�rias de altura (`[@media(max-height:430px)]:`) para telas landscape curtas.

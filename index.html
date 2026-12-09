@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <link rel="icon" type="image/svg+xml" href="./src/assets/favicon.svg">
     <title>School Escape — Jogo 2D</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="m-0 flex min-h-screen items-center justify-center overflow-hidden bg-[#0b0f19] bg-[radial-gradient(circle_at_15%_20%,rgba(99,102,241,0.15),transparent_40%),radial-gradient(circle_at_85%_80%,rgba(244,63,94,0.12),transparent_40%)] font-body text-slate-50 antialiased">
+<body class="m-0 flex h-[100dvh] min-h-[100dvh] touch-none items-center justify-center overflow-hidden overscroll-none bg-[#0b0f19] bg-[radial-gradient(circle_at_15%_20%,rgba(99,102,241,0.15),transparent_40%),radial-gradient(circle_at_85%_80%,rgba(244,63,94,0.12),transparent_40%)] font-body text-slate-50 antialiased">
     <div id="game-container" class="relative aspect-[16/10] w-[min(960px,96vw,calc(96vh*1.6))] select-none overflow-hidden rounded-[20px] bg-[#0f172a] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.1)]">
         <canvas id="game-canvas" width="960" height="600" class="block h-full w-full bg-[#121826]"></canvas>
 
@@ -67,11 +67,10 @@
         </div>
 
         <div id="start-screen" class="absolute inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
-            <div class="flex w-[90%] max-w-[680px] flex-col items-center gap-5 p-8 text-center max-[900px]:gap-3 max-[900px]:p-4">
+            <div class="flex w-[90%] max-w-[680px] flex-col items-center gap-5 p-8 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-2">
                 <div class="rounded-full border border-indigo-500/40 bg-indigo-500/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[2px] text-indigo-300">JOGO 2D DE ESCAPE</div>
-                <h1 class="bg-gradient-to-br from-white via-slate-300 to-indigo-400 bg-clip-text font-heading text-5xl font-black leading-none tracking-tight text-transparent max-[900px]:text-3xl">SCHOOL ESCAPE</h1>
-                <p class="max-w-[480px] text-base italic text-slate-400 max-[900px]:text-sm">"Encontre as 5 chaves. Evite alunos, professores e seguranças. Fuja da escola."</p>
-                <p class="hidden max-w-[480px] rounded-[10px] border border-white/10 bg-slate-900/60 px-3.5 py-2 text-[0.82rem] leading-snug text-slate-400 max-[900px]:block [@media(pointer:coarse)]:block">💻 Melhor experiência em desktop com teclado. O jogo não possui controles por toque.</p>
+                <h1 class="bg-gradient-to-br from-white via-slate-300 to-indigo-400 bg-clip-text font-heading text-5xl font-black leading-none tracking-tight text-transparent max-[900px]:text-3xl [@media(max-height:430px)]:text-2xl">SCHOOL ESCAPE</h1>
+                <p class="max-w-[480px] text-base italic text-slate-400 max-[900px]:text-sm [@media(max-height:430px)]:text-xs">"Encontre as 5 chaves. Evite alunos, professores e seguranças. Fuja da escola."</p>
 
                 <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
                     <button id="start-game-btn" class="inline-flex cursor-pointer items-center justify-center gap-3 rounded-[14px] border-0 bg-gradient-to-br from-indigo-500 to-indigo-600 px-9 py-3.5 font-heading text-xl font-extrabold uppercase tracking-wide text-white shadow-[0_10px_25px_-5px_rgba(99,102,241,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-[0_15px_30px_-5px_rgba(99,102,241,0.7)] active:translate-y-px active:scale-[0.98]">
@@ -84,7 +83,7 @@
                     </button>
                 </div>
 
-                <div class="w-full rounded-2xl border border-white/10 bg-slate-900/80 p-5 shadow-inner max-[900px]:p-3.5">
+                <div class="w-full rounded-2xl border border-white/10 bg-slate-900/80 p-5 shadow-inner max-[900px]:p-3.5 [@media(max-height:430px)]:hidden">
                     <h3 class="mb-3 text-left font-heading text-lg">🕹️ Como Jogar</h3>
                     <div class="grid grid-cols-2 gap-3 text-left max-[900px]:grid-cols-1">
                         <div class="flex items-center gap-2.5 text-sm text-slate-400">
@@ -113,7 +112,7 @@
         </div>
 
         <div id="game-over-screen" class="absolute inset-0 z-50 hidden flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
-            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4">
+            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3">
                 <div class="mb-2 text-[3.5rem]">🚨</div>
                 <h2 class="font-heading text-3xl font-extrabold text-red-400">VOCÊ FOI PEGO!</h2>
                 <p class="text-slate-400">Um segurança, professor ou aluno te pegou no corredor. Mantenha a atenção!</p>
@@ -127,7 +126,7 @@
         </div>
 
         <div id="victory-screen" class="absolute inset-0 z-50 hidden flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
-            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4">
+            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3">
                 <div class="mb-2 text-[3.5rem]">🎉</div>
                 <h2 class="font-heading text-3xl font-extrabold text-emerald-400">VOCÊ ESCAPOU DA ESCOLA!</h2>
                 <p class="text-slate-400">Parabéns! Você encontrou todas as chaves e conseguiu fugir com sucesso.</p>
@@ -147,7 +146,7 @@
         </div>
 
         <div id="ranking-modal" class="absolute inset-0 z-[60] hidden flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ranking-title">
-            <div class="flex w-[min(92%,520px)] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4">
+            <div class="flex max-h-[92dvh] w-[min(92%,520px)] flex-col items-center gap-5 overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3">
                 <div class="mb-2 text-[3.5rem]">🏆</div>
                 <h2 id="ranking-title" class="font-heading text-3xl font-extrabold text-amber-400">RANKING DA ESCOLA</h2>
 
@@ -168,7 +167,7 @@
                 <p id="ranking-rank-message" class="min-h-[1.1em] text-sm font-semibold text-emerald-500" aria-live="polite"></p>
                 <span id="ranking-badge" class="hidden inline-block rounded-full border border-amber-400/60 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-amber-400">Ranking local</span>
 
-                <ol id="ranking-table-body" class="my-2.5 flex max-h-[240px] w-full list-none flex-col gap-1.5 overflow-y-auto p-0"></ol>
+                <ol id="ranking-table-body" class="my-2.5 flex max-h-[240px] w-full list-none flex-col gap-1.5 overflow-y-auto p-0 [@media(max-height:430px)]:max-h-[110px]"></ol>
                 <p id="ranking-empty" class="my-2 hidden text-sm text-slate-400">Nenhum registro ainda. Seja o primeiro!</p>
 
                 <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
@@ -176,10 +175,27 @@
                 </div>
             </div>
         </div>
+
+        <div id="mobile-orientation-overlay" class="absolute inset-0 z-[80] hidden flex-col items-center justify-center gap-4 bg-[#0b0f19]/95 p-6 text-center backdrop-blur-sm">
+            <svg class="h-16 w-16 animate-spin text-indigo-400 [animation-duration:2.5s]" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="17" y="9" width="14" height="24" rx="3"/>
+                <path d="M11 25a13 13 0 0 0 4.2 9.6"/>
+                <path d="M10 19v6h6"/>
+                <path d="M37 23a13 13 0 0 0-4.2-9.6"/>
+                <path d="M38 29v-6h-6"/>
+            </svg>
+            <h2 class="font-heading text-2xl font-extrabold text-slate-100">Gire o celular</h2>
+            <p class="max-w-xs text-sm text-slate-400">O School Escape foi feito para jogar na horizontal (landscape). Gire o aparelho para continuar.</p>
+        </div>
+
+        <div id="touch-joystick" class="absolute bottom-4 left-4 z-10 hidden h-28 w-28 touch-none items-center justify-center rounded-full border border-white/20 bg-slate-900/50 backdrop-blur" aria-hidden="true">
+            <div id="touch-joystick-knob" class="pointer-events-none h-12 w-12 rounded-full border border-indigo-400/60 bg-indigo-500/60 shadow-[0_0_18px_rgba(99,102,241,0.5)] transition-transform duration-75"></div>
+        </div>
     </div>
 
     <script src="./src/data/levelData.js"></script>
     <script src="./src/utils/collision.js"></script>
+    <script src="./src/utils/touchControls.js"></script>
     <script src="./src/utils/rankingUtils.js"></script>
     <script src="./src/services/audioService.js"></script>
     <script src="./src/services/rankingService.js"></script>

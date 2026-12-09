@@ -16,13 +16,15 @@ O objetivo é **coletar as 5 chaves**, destravar as portas em cadeia e alcançar
 - **Dutos e grades:** dutos só podem ser atravessados no estado pequeno. Algumas grades são unidirecionais e só permitem entrar pelo lado liberado, embora sempre deixem sair.
 - **Inimigos:** alunos patrulham waypoints; professores pausam nos waypoints e enxergam em um cone de 120°/200 px dentro do próprio setor; seguranças perseguem o jogador no cone de visão. Paredes bloqueiam a visão.
 - **Iluminação:** o jogador carrega uma área de visão; o restante do mapa permanece escurecido.
+- **Mobile (touch):** em celulares/tablets, um overlay pede para girar para a horizontal (landscape) e um joystick virtual analógico aparece no canto inferior esquerdo durante a partida. O jogo pausa enquanto a tela estiver em retrato.
 - **Ranking (v1.1.0):** ao vencer, o modal exibe o tempo em `MM:SS.mmm`, permite salvar o nome e mostra o Top 10. Com o servidor Node rodando, o ranking é gravado em `data/ranking.json`; em hospedagem estática ou `file://`, cai automaticamente para `localStorage` e permite exportar `ranking.json`.
 
 ## 🕹️ Controles
 
 | Ação | Controle |
 |---|---|
-| Mover | `W`, `A`, `S`, `D` ou setas |
+| Mover (desktop) | `W`, `A`, `S`, `D` ou setas |
+| Mover (touch) | Joystick virtual no canto inferior esquerdo (landscape) |
 | Reiniciar | `R` |
 | Reiniciar pelo HUD | Botão 🔄 |
 | Alternar som | Botão 🔊 |
@@ -96,6 +98,7 @@ school-escape/
 | `src/services/audioService.js` | Sons procedurais com Web Audio API. |
 | `src/utils/rankingUtils.js` | Formatação `MM:SS.mmm`, sanitização e ordenação de ranking. |
 | `src/utils/collision.js` | Interseção círculo × tile, sobreposição de círculos e normalização de ângulo. |
+| `src/utils/touchControls.js` | Joystick virtual analógico com Pointer Events, deadzone e reset. |
 | `src/game.js` | Loop, estados, input, câmera, HUD, reset, fim de partida e iluminação. |
 | `src/main.js` | Bootstrap do jogo no `DOMContentLoaded`. |
 | `server.js` | Servidor HTTP nativo: estáticos de `src/` + `GET/POST /api/ranking` com escrita atômica. |
@@ -119,7 +122,7 @@ npm start
 
 O servidor nativo sobe em `http://localhost:3000` (configurável por `PORT`) e cria `data/ranking.json` na primeira gravação. O arquivo pode ser redirecionado com `RANKING_FILE`.
 
-O jogo é recomendado para **desktop com teclado**; não há controles por toque.
+No desktop, use **teclado**. Em dispositivos touch, gire o aparelho para **landscape** e use o joystick virtual; em retrato o jogo pausa com um aviso de rotação.
 
 ## ☁️ Deploy (Render / Railway)
 

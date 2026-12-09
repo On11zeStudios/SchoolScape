@@ -12,6 +12,7 @@
 - [ ] **Opcional futuro:** buckets espaciais por setor e cache de chunks pré-renderizados.
 - [x] **v1.1.0:** versão, `npm start`, README e testes atualizados.
 - [x] **v1.1.0 (identidade):** código reorganizado em `src/`, Tailwind CSS via CDN, favicon SVG e decisões registradas.
+- [x] **Mobile:** overlay de orientação, joystick virtual analógico e ajustes responsivos de HUD/modais.
 
 ## Gameplay e input
 
@@ -177,6 +178,22 @@
 - [x] Testes adaptados para os novos caminhos e estáticos.
 - [x] `docs/decisions/` com o registro da arquitetura Vanilla 2D + Tailwind.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (39 testes).
+
+## Mobile e controles touch
+
+- [x] Detecção de dispositivo touch (`maxTouchPoints` / `pointer: coarse`).
+- [x] Overlay `mobile-orientation-overlay` apenas em touch + portrait, com SVG animado.
+- [x] `Game.update()` pausado enquanto o bloqueio de retrato estiver ativo.
+- [x] Viewport sem zoom (`user-scalable=no`) e `touch-action: none` / `overscroll-behavior: none` / `100dvh`.
+- [x] `TouchJoystick` analógico com Pointer Events e rastreamento de `pointerId`.
+- [x] Deadzone `0.15` e raio máximo configurável.
+- [x] Vetor normalizado exposto ao `Game` (movimento 360°).
+- [x] Joystick visível apenas em touch + landscape + `PLAYING`.
+- [x] Reset em `pointercancel`, `blur`, `visibilitychange`, `resetRun()` e `finishRun()`.
+- [x] Teclado `WASD`/setas preservado no desktop.
+- [x] HUD e modais compactados para landscape curto (640×360 a 932×430).
+- [x] Testes de vetor/deadzone/reset, pausa por orientação e integração joystick + teclado.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (54 testes).
 
 ## Comandos
 

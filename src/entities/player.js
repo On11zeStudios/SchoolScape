@@ -62,7 +62,7 @@ class Player {
     }
 
     /**
-     * @param {{up:boolean,down:boolean,left:boolean,right:boolean}} input
+     * @param {{up:boolean,down:boolean,left:boolean,right:boolean,x?:number,y?:number}} input
      * @param {SchoolMap} map
      * @param {number} dt
      * @param {ParticleSystem} particleSystem
@@ -71,18 +71,29 @@ class Player {
         let dx = 0;
         let dy = 0;
 
-        if (input.up) dy -= 1;
-        if (input.down) dy += 1;
-        if (input.left) dx -= 1;
-        if (input.right) dx += 1;
+        // Entrada analógica do joystick tem prioridade; teclado continua
+        // funcionando quando não há vetor (desktop).
+        const analogX = Number(input.x) || 0;
+        const analogY = Number(input.y) || 0;
+        if (Math.hypot(analogX, analogY) > 0.05) {
+            dx = analogX;
+            dy = analogY;
+        } else {
+            if (input.up) dy -= 1;
+            if (input.down) dy += 1;
+            if (input.left) dx -= 1;
+            if (input.right) dx += 1;
+        }
 
         this.isMoving = (dx !== 0 || dy !== 0);
 
         if (this.isMoving) {
-            // Normalizar vetor de movimento
+            // Teclado diagonal chega a √2; o analógico já vem normalizado (≤ 1).
             const length = Math.hypot(dx, dy);
-            dx /= length;
-            dy /= length;
+            if (length > 1) {
+                dx /= length;
+                dy /= length;
+            }
 
             this.angle = Math.atan2(dy, dx);
             this.animTimer += dt * 12;

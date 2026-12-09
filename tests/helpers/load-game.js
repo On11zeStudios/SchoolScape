@@ -6,6 +6,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const FILES = [
   'src/data/levelData.js',
   'src/utils/collision.js',
+  'src/utils/touchControls.js',
   'src/services/audioService.js',
   'src/map.js',
   'src/entities/player.js',
@@ -40,7 +41,11 @@ function makeElement() {
       add: value => classes.add(value),
       remove: value => classes.delete(value),
       contains: value => classes.has(value),
-      toggle: value => (classes.has(value) ? classes.delete(value) : classes.add(value))
+      toggle: (value, force) => {
+        const enabled = force === undefined ? !classes.has(value) : force;
+        if (enabled) classes.add(value); else classes.delete(value);
+        return enabled;
+      }
     },
     style: {},
     innerText: '',
@@ -100,7 +105,7 @@ function loadApi() {
   }
 
   return vm.runInContext(
-    '({ Game, SchoolMap, Player, ParticleSystem, StudentEnemy, ProfessorEnemy, SecurityGuard, KeyItem, FruitItem, SCHOOL_LEVEL, TILE })',
+    '({ Game, SchoolMap, Player, ParticleSystem, StudentEnemy, ProfessorEnemy, SecurityGuard, KeyItem, FruitItem, TouchJoystick, computeJoystickVector, JOYSTICK_DEADZONE, JOYSTICK_MAX_RADIUS, SCHOOL_LEVEL, TILE })',
     sandbox
   );
 }
