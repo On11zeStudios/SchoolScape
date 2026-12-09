@@ -7,11 +7,24 @@ const root = path.resolve(__dirname, '..');
 const sourceDir = path.join(root, 'src');
 const failures = [];
 
+const TEXT_EXTENSIONS = new Set(['.md', '.js', '.html', '.json']);
+const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'data']);
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+
 function listJs(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return listJs(full);
     return entry.isFile() && entry.name.endsWith('.js') ? [full] : [];
+  });
+}
+
+function listTextFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    if (SKIP_DIRECTORIES.has(entry.name)) return [];
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return listTextFiles(full);
+    return entry.isFile() && TEXT_EXTENSIONS.has(path.extname(entry.name)) ? [full] : [];
   });
 }
 
@@ -38,6 +51,17 @@ for (const file of files) {
   }
 }
 
+// Rejeita texto que não seja UTF-8 válido (ex.: Windows-1252 misturado).
+const textFiles = listTextFiles(root);
+for (const file of textFiles) {
+  const relative = path.relative(root, file);
+  try {
+    utf8Decoder.decode(fs.readFileSync(file));
+  } catch {
+    failures.push(`${relative}: encoding inválido (esperado UTF-8 sem bytes corrompidos)`);
+  }
+}
+
 // Garante que todos os scripts carregados pelo index.html existem.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scriptSources = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(match => match[1]);
@@ -56,4 +80,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(`Lint OK: ${files.length} arquivo(s) JavaScript e ${scriptSources.length} script(s) do HTML.`);
+console.log(`Lint OK: ${files.length} arquivo(s) JavaScript, ${scriptSources.length} script(s) do HTML e ${textFiles.length} arquivo(s) de texto em UTF-8.`);

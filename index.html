@@ -26,7 +26,7 @@
     <div id="game-container" class="relative aspect-[16/10] w-[min(960px,96vw,calc(96vh*1.6))] select-none overflow-hidden rounded-[20px] bg-[#0f172a] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.1)]">
         <canvas id="game-canvas" width="960" height="600" class="block h-full w-full bg-[#121826]"></canvas>
 
-        <div id="hud" class="pointer-events-none absolute left-4 right-4 top-4 z-20 flex items-center gap-3.5 max-[900px]:left-2 max-[900px]:right-2 max-[900px]:top-2 max-[900px]:gap-2">
+        <div id="hud" class="pointer-events-none absolute left-4 right-4 top-4 z-20 flex items-center gap-3.5 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] max-[900px]:left-2 max-[900px]:right-2 max-[900px]:top-2 max-[900px]:gap-2">
             <div class="flex items-center gap-2.5 rounded-xl border border-white/15 bg-slate-900/85 px-4 py-2 shadow-[0_4px_12px_rgba(0,0,0,0.3)] backdrop-blur max-[900px]:gap-1.5 max-[900px]:px-2.5 max-[900px]:py-1.5">
                 <span class="text-xl">🔑</span>
                 <span class="text-sm font-semibold text-slate-400 max-[900px]:hidden">Chaves:</span>
@@ -56,6 +56,7 @@
             </div>
 
             <div class="pointer-events-auto ml-auto flex items-center gap-2">
+                <button id="hud-fullscreen-btn" class="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-white/15 bg-slate-900/85 text-xl text-white backdrop-blur transition-all duration-200 hover:scale-105 hover:bg-slate-800 max-[900px]:h-9 max-[900px]:w-9 max-[900px]:text-base" title="Tela cheia" aria-label="Alternar tela cheia">⛶</button>
                 <button id="hud-restart-btn" class="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-white/15 bg-slate-900/85 text-xl text-white backdrop-blur transition-all duration-200 hover:scale-105 hover:bg-slate-800 max-[900px]:h-9 max-[900px]:w-9 max-[900px]:text-base" title="Reiniciar partida (R)" aria-label="Reiniciar partida">🔄</button>
                 <button id="hud-sound-toggle" class="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-white/15 bg-slate-900/85 text-xl text-white backdrop-blur transition-all duration-200 hover:scale-105 hover:bg-slate-800 max-[900px]:h-9 max-[900px]:w-9 max-[900px]:text-base" title="Alternar Som" aria-label="Alternar som">🔊</button>
             </div>
@@ -66,8 +67,8 @@
             <span id="toast-message">A porta de saída foi desbloqueada!</span>
         </div>
 
-        <div id="start-screen" class="absolute inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
-            <div class="flex w-[90%] max-w-[680px] flex-col items-center gap-5 p-8 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-2">
+        <div id="start-screen" class="absolute inset-0 z-50 flex max-h-[calc(100dvh-16px)] items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
+            <div class="flex w-[90%] max-w-[680px] flex-col items-center gap-5 p-8 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-2 [@media(max-height:420px)]:gap-1 [@media(max-height:420px)]:p-1">
                 <div class="rounded-full border border-indigo-500/40 bg-indigo-500/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[2px] text-indigo-300">JOGO 2D DE ESCAPE</div>
                 <h1 class="bg-gradient-to-br from-white via-slate-300 to-indigo-400 bg-clip-text font-heading text-5xl font-black leading-none tracking-tight text-transparent max-[900px]:text-3xl [@media(max-height:430px)]:text-2xl">SCHOOL ESCAPE</h1>
                 <p class="max-w-[480px] text-base italic text-slate-400 max-[900px]:text-sm [@media(max-height:430px)]:text-xs">"Encontre as 5 chaves. Evite alunos, professores e seguranças. Fuja da escola."</p>
@@ -111,8 +112,8 @@
             </div>
         </div>
 
-        <div id="game-over-screen" class="absolute inset-0 z-50 hidden flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
-            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3">
+        <div id="game-over-screen" class="absolute inset-0 z-50 hidden flex max-h-[calc(100dvh-16px)] items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
+            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3 [@media(max-height:420px)]:gap-1 [@media(max-height:420px)]:p-2">
                 <div class="mb-2 text-[3.5rem]">🚨</div>
                 <h2 class="font-heading text-3xl font-extrabold text-red-400">VOCÊ FOI PEGO!</h2>
                 <p class="text-slate-400">Um segurança, professor ou aluno te pegou no corredor. Mantenha a atenção!</p>
@@ -125,8 +126,8 @@
             </div>
         </div>
 
-        <div id="victory-screen" class="absolute inset-0 z-50 hidden flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
-            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3">
+        <div id="victory-screen" class="absolute inset-0 z-50 hidden flex max-h-[calc(100dvh-16px)] items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm">
+            <div class="flex w-[90%] max-w-[480px] flex-col items-center gap-5 rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3 [@media(max-height:420px)]:gap-1 [@media(max-height:420px)]:p-2">
                 <div class="mb-2 text-[3.5rem]">🎉</div>
                 <h2 class="font-heading text-3xl font-extrabold text-emerald-400">VOCÊ ESCAPOU DA ESCOLA!</h2>
                 <p class="text-slate-400">Parabéns! Você encontrou todas as chaves e conseguiu fugir com sucesso.</p>
@@ -145,8 +146,8 @@
             </div>
         </div>
 
-        <div id="ranking-modal" class="absolute inset-0 z-[60] hidden flex items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ranking-title">
-            <div class="flex max-h-[92dvh] w-[min(92%,520px)] flex-col items-center gap-5 overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3">
+        <div id="ranking-modal" class="absolute inset-0 z-[60] hidden flex max-h-[calc(100dvh-16px)] items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ranking-title">
+            <div class="flex max-h-[92dvh] w-[min(92%,520px)] flex-col items-center gap-5 overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/85 p-9 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-3 [@media(max-height:420px)]:gap-1 [@media(max-height:420px)]:p-2">
                 <div class="mb-2 text-[3.5rem]">🏆</div>
                 <h2 id="ranking-title" class="font-heading text-3xl font-extrabold text-amber-400">RANKING DA ESCOLA</h2>
 
@@ -188,8 +189,10 @@
             <p class="max-w-xs text-sm text-slate-400">O School Escape foi feito para jogar na horizontal (landscape). Gire o aparelho para continuar.</p>
         </div>
 
-        <div id="touch-joystick" class="absolute bottom-4 left-4 z-10 hidden h-28 w-28 touch-none items-center justify-center rounded-full border border-white/20 bg-slate-900/50 backdrop-blur" aria-hidden="true">
-            <div id="touch-joystick-knob" class="pointer-events-none h-12 w-12 rounded-full border border-indigo-400/60 bg-indigo-500/60 shadow-[0_0_18px_rgba(99,102,241,0.5)] transition-transform duration-75"></div>
+        <div id="touch-joystick-area" class="pointer-events-none absolute bottom-0 left-0 z-10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[env(safe-area-inset-right)]">
+            <div id="touch-joystick" class="pointer-events-auto hidden h-28 w-28 touch-none items-center justify-center rounded-full border border-white/20 bg-slate-900/50 backdrop-blur" aria-hidden="true">
+                <div id="touch-joystick-knob" class="pointer-events-none h-12 w-12 rounded-full border border-indigo-400/60 bg-indigo-500/60 shadow-[0_0_18px_rgba(99,102,241,0.5)] transition-transform duration-75"></div>
+            </div>
         </div>
     </div>
 

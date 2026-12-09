@@ -324,24 +324,24 @@ Opcional futuro:
 
 ## 11. Suporte Mobile (touch)
 
-### 11.1 DetecÁ„o e orientaÁ„o
+### 11.1 Detec√ß√£o e orienta√ß√£o
 
-- Dispositivo touch detectado por `maxTouchPoints > 0` ou mÌdia `(pointer: coarse)`.
-- Em touch, o antigo aviso de desktop È substituÌdo pelo overlay `mobile-orientation-overlay`, exibido apenas em modo retrato.
-- O overlay instrui a girar o aparelho para landscape com Ìcone SVG animado de rotaÁ„o.
-- Enquanto o overlay estiver visÌvel durante uma partida, `Game.update()` retorna imediatamente (mundo pausado). Ao girar para landscape, a atualizaÁ„o retoma.
+- Dispositivo touch detectado por `maxTouchPoints > 0` ou m√≠dia `(pointer: coarse)`.
+- Em touch, o antigo aviso de desktop √© substitu√≠do pelo overlay `mobile-orientation-overlay`, exibido apenas em modo retrato.
+- O overlay instrui a girar o aparelho para landscape com √≠cone SVG animado de rota√ß√£o.
+- Enquanto o overlay estiver vis√≠vel durante uma partida, `Game.update()` retorna imediatamente (mundo pausado). Ao girar para landscape, a atualiza√ß√£o retoma.
 - Viewport com `maximum-scale=1`, `user-scalable=no` e `viewport-fit=cover`; `body` usa `touch-action: none`, `overscroll-behavior: none` e altura `100dvh`.
 
 ### 11.2 Joystick virtual
 
-- Um ˙nico joystick no canto inferior esquerdo, visÌvel apenas em touch + landscape + `state === 'PLAYING'`.
-- Pointer Events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) com rastreamento de `pointerId`: apenas um dedo controla o joystick, sem interferir nos botıes do HUD.
-- Deadzone `JOYSTICK_DEADZONE = 0.15` e raio m·ximo `JOYSTICK_MAX_RADIUS` (padr„o 48 px).
-- Vetor normalizado `{ x, y }` reescalado apÛs a deadzone, permitindo movimento analÛgico em 360∞.
+- Um √∫nico joystick no canto inferior esquerdo, vis√≠vel apenas em touch + landscape + `state === 'PLAYING'`.
+- Pointer Events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) com rastreamento de `pointerId`: apenas um dedo controla o joystick, sem interferir nos bot√µes do HUD.
+- Deadzone `JOYSTICK_DEADZONE = 0.15` e raio m√°ximo `JOYSTICK_MAX_RADIUS` (padr√£o 48 px).
+- Vetor normalizado `{ x, y }` reescalado ap√≥s a deadzone, permitindo movimento anal√≥gico em 360¬∞.
 - Reset imediato em `pointercancel`/`pointerup` do ponteiro ativo, `window.blur`, `visibilitychange`, `resetRun()` e `finishRun()`.
-- Teclado e joystick coexistem: o vetor analÛgico tem prioridade quando presente; caso contr·rio, `WASD`/setas continuam funcionando.
+- Teclado e joystick coexistem: o vetor anal√≥gico tem prioridade quando presente; caso contr√°rio, `WASD`/setas continuam funcionando.
 
 ### 11.3 Layout mobile
 
-- HUD, modais de inÌcio, vitÛria/ranking e game over s„o compactados em telas landscape curtas (ex.: 640◊360 a 932◊430) com variantes Tailwind de largura e altura.
+- HUD, modais de in√≠cio, vit√≥ria/ranking e game over s√£o compactados em telas landscape curtas (ex.: 640√ó360 a 932√ó430) com variantes Tailwind de largura e altura.
 - O joystick fica na parte inferior esquerda, sem sobrepor o HUD superior.
