@@ -364,10 +364,10 @@ Status v1.1.0: fases 1‚Äì5, 7 (BFS de estado) e 8 conclu√≠das, al√©m do update d
 ## 16. Mobile e controles touch
 
 - `TouchJoystick` (`src/utils/touchControls.js`) escuta `pointerdown` na base e `pointermove`/`pointerup`/`pointercancel` em `window`, filtrando pelo `pointerId` ativo.
-- `computeJoystickVector(deltaX, deltaY, maxRadius, deadzone)` È pura: limita a dist‚ncia ao raio, aplica a deadzone e reescala a magnitude para `[0, 1]` preservando a direÁ„o.
-- `Game` decide a visibilidade do joystick e do overlay de orientaÁ„o em `handleViewportChange()`:
-  - overlay visÌvel somente em touch + retrato;
+- `computeJoystickVector(deltaX, deltaY, maxRadius, deadzone)` √© pura: limita a dist√¢ncia ao raio, aplica a deadzone e reescala a magnitude para `[0, 1]` preservando a dire√ß√£o.
+- `Game` decide a visibilidade do joystick e do overlay de orienta√ß√£o em `handleViewportChange()`:
+  - overlay vis√≠vel somente em touch + retrato;
   - joystick habilitado somente em touch + landscape + `PLAYING`;
   - `update()` pausado enquanto o overlay de retrato estiver ativo.
 - `resetRun()`, `finishRun()`, `blur` e `visibilitychange` chamam `TouchJoystick.reset()`.
-- O layout usa apenas utilit·rios Tailwind, incluindo variantes arbitr·rias de altura (`[@media(max-height:430px)]:`) para telas landscape curtas.
+- O layout usa apenas utilit√°rios Tailwind, incluindo variantes arbitr√°rias de altura (`[@media(max-height:430px)]:`) para telas landscape curtas.
