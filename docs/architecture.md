@@ -363,8 +363,10 @@ Status v1.1.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, além do update d
 
 ## 16. Mobile e controles touch
 
-- `TouchJoystick` (`src/utils/touchControls.js`) escuta `pointerdown` na base e `pointermove`/`pointerup`/`pointercancel` em `window`, filtrando pelo `pointerId` ativo.
+- `TouchJoystick` (`src/utils/touchControls.js`) é flutuante: a zona invisível `touch-joystick-zone` (metade esquerda, abaixo do HUD) captura `pointerdown`, e `pointermove`/`pointerup`/`pointercancel` são escutados em `window`, filtrando pelo `pointerId` ativo.
+- No `pointerdown`, a base visual reposiciona-se no ponto do toque (limitado por bordas, `baseRadius` e safe areas) e a origem do vetor passa a ser esse ponto. No fim do toque, o knob volta ao centro e a base retorna ao descanso no canto inferior esquerdo com transição de `transform`/`opacidade` (repouso discreto, ativo destacado).
 - `computeJoystickVector(deltaX, deltaY, maxRadius, deadzone)` é pura: limita a distância ao raio, aplica a deadzone e reescala a magnitude para `[0, 1]` preservando a direção.
+- `getJoystickDimensions(scale)` deriva `baseRadius`, `knobRadius` e `maxDistance` do fator de escala. A preferência `P/M/G` (0.75×/1×/1.5×) é persistida em `localStorage` na chave `schoolscape_joystick_scale`, configurável na tela inicial e no HUD em dispositivos touch.
 - `Game` decide a visibilidade do joystick e do overlay de orientação em `handleViewportChange()`:
   - overlay visível somente em touch + retrato;
   - joystick habilitado somente em touch + landscape + `PLAYING`;

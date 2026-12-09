@@ -57,15 +57,20 @@ class Game {
 
         this.isTouchDevice = this.detectTouchDevice();
         this.isPortraitBlocked = false;
+        this.joystickScale = typeof loadJoystickScale === 'function' ? loadJoystickScale() : 1;
         this.touchJoystick = typeof TouchJoystick !== 'undefined'
             ? new TouchJoystick({
+                zoneElement: document.getElementById('touch-joystick-zone'),
                 baseElement: document.getElementById('touch-joystick'),
-                knobElement: document.getElementById('touch-joystick-knob')
+                knobElement: document.getElementById('touch-joystick-knob'),
+                containerElement: this.container,
+                scale: this.joystickScale
             })
             : null;
 
         this.resetRun();
         this.handleViewportChange();
+        this.updateJoystickScaleUI();
     }
 
     /** @returns {boolean} */
@@ -200,6 +205,13 @@ class Game {
         this.toastMessageElement = document.getElementById('toast-message');
         this.orientationOverlay = document.getElementById('mobile-orientation-overlay');
         this.fullscreenButton = document.getElementById('hud-fullscreen-btn');
+        this.hudJoystickSizeButton = document.getElementById('hud-joystick-size-btn');
+        this.startJoystickSizeElement = document.getElementById('start-joystick-size');
+        this.startJoystickScaleButtons = [
+            { scale: 0.75, element: document.getElementById('start-joystick-scale-small') },
+            { scale: 1, element: document.getElementById('start-joystick-scale-medium') },
+            { scale: 1.5, element: document.getElementById('start-joystick-scale-large') }
+        ];
     }
 
     bindEvents() {
@@ -257,6 +269,49 @@ class Game {
             const canFullscreen = Boolean(root && (root.requestFullscreen || /** @type {any} */ (root).webkitRequestFullscreen));
             if (!canFullscreen) this.fullscreenButton.classList.add('hidden');
             this.fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
+        }
+
+        for (const option of this.startJoystickScaleButtons) {
+            if (option.element) {
+                option.element.addEventListener('click', () => this.applyJoystickScale(option.scale));
+            }
+        }
+        if (this.hudJoystickSizeButton) {
+            this.hudJoystickSizeButton.addEventListener('click', () => this.cycleJoystickScale());
+        }
+    }
+
+    /** @param {number} scale */
+    applyJoystickScale(scale) {
+        this.joystickScale = typeof saveJoystickScale === 'function' ? saveJoystickScale(scale) : scale;
+        if (this.touchJoystick) this.touchJoystick.setScale(this.joystickScale);
+        this.updateJoystickScaleUI();
+    }
+
+    cycleJoystickScale() {
+        const options = typeof JOYSTICK_SCALE_OPTIONS !== 'undefined' ? JOYSTICK_SCALE_OPTIONS : [0.75, 1, 1.5];
+        const index = options.indexOf(this.joystickScale);
+        this.applyJoystickScale(options[(index + 1) % options.length]);
+    }
+
+    updateJoystickScaleUI() {
+        const label = typeof joystickScaleLabel === 'function' ? joystickScaleLabel(this.joystickScale) : 'M';
+
+        if (this.hudJoystickSizeButton) {
+            this.hudJoystickSizeButton.innerText = `🎮 ${label}`;
+            this.hudJoystickSizeButton.classList.toggle('hidden', !this.isTouchDevice);
+            this.hudJoystickSizeButton.classList.toggle('flex', this.isTouchDevice);
+        }
+        if (this.startJoystickSizeElement) {
+            this.startJoystickSizeElement.classList.toggle('hidden', !this.isTouchDevice);
+            this.startJoystickSizeElement.classList.toggle('flex', this.isTouchDevice);
+        }
+        for (const option of this.startJoystickScaleButtons) {
+            if (!option.element) continue;
+            const active = option.scale === this.joystickScale;
+            option.element.classList.toggle('bg-indigo-500', active);
+            option.element.classList.toggle('text-white', active);
+            option.element.classList.toggle('bg-slate-800', !active);
         }
     }
 
