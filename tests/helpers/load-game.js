@@ -105,7 +105,7 @@ function loadApi() {
   }
 
   return vm.runInContext(
-    '({ Game, SchoolMap, Player, ParticleSystem, StudentEnemy, ProfessorEnemy, SecurityGuard, KeyItem, FruitItem, TouchJoystick, computeJoystickVector, JOYSTICK_DEADZONE, JOYSTICK_MAX_RADIUS, SCHOOL_LEVEL, TILE })',
+    '({ Game, SchoolMap, Player, ParticleSystem, StudentEnemy, ProfessorEnemy, SecurityGuard, KeyItem, FruitItem, TouchJoystick, computeJoystickVector, getJoystickDimensions, normalizeJoystickScale, joystickScaleLabel, loadJoystickScale, saveJoystickScale, JOYSTICK_DEADZONE, JOYSTICK_MAX_RADIUS, JOYSTICK_SCALE_OPTIONS, JOYSTICK_SCALE_STORAGE_KEY, SCHOOL_LEVEL, TILE })',
     sandbox
   );
 }

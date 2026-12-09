@@ -209,6 +209,19 @@
 - [x] Teste de `viewWidth` dinâmico (800×360 → 1333) além do padrão 960×600.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (55 testes).
 
+## Floating joystick e escala
+
+- [x] Zona de ativação na metade esquerda da área jogável, abaixo do HUD.
+- [x] Base reposicionada no ponto exato do toque, com clamp de bordas/safe areas.
+- [x] Vetor direcional calculado a partir do ponto de toque.
+- [x] Knob centralizado e base de volta ao descanso ao soltar (`pointerup`/`pointercancel`).
+- [x] Opacidade discreta em repouso e destaque enquanto ativo.
+- [x] Seletor `P/M/G` (0.75×/1×/1.5×) na tela inicial e botão cíclico no HUD (touch).
+- [x] Escala persistida em `localStorage` (`schoolscape_joystick_scale`).
+- [x] Escala redimensiona `baseRadius`, `knobRadius` e `maxDistance` proporcionalmente.
+- [x] Testes de ativação flutuante, vetores, clamp, multitouch e persistência da escala.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (60 testes).
+
 ## Comandos
 
 ```bash

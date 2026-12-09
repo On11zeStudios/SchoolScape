@@ -1,10 +1,18 @@
 /* ==========================================================================
    ESCAPE DA ESCOLA — CONTROLES TOUCH (src/utils/touchControls.js)
-   Joystick virtual analógico baseado em Pointer Events.
+   Joystick virtual flutuante e analógico baseado em Pointer Events.
    ========================================================================== */
 
 const JOYSTICK_DEADZONE = 0.15;
 const JOYSTICK_MAX_RADIUS = 48;
+const JOYSTICK_BASE_RADIUS = 56;
+const JOYSTICK_KNOB_RADIUS = 24;
+const JOYSTICK_REST_MARGIN = 16;
+const JOYSTICK_SCALE_MIN = 0.75;
+const JOYSTICK_SCALE_MAX = 1.5;
+const JOYSTICK_SCALE_DEFAULT = 1;
+const JOYSTICK_SCALE_OPTIONS = [0.75, 1, 1.5];
+const JOYSTICK_SCALE_STORAGE_KEY = 'schoolscape_joystick_scale';
 
 /**
  * Converte o deslocamento do ponteiro em um vetor normalizado com deadzone.
@@ -30,15 +38,83 @@ function computeJoystickVector(deltaX, deltaY, maxRadius = JOYSTICK_MAX_RADIUS, 
     };
 }
 
+/**
+ * @param {unknown} value
+ * @returns {number} Fator entre 0.75 e 1.5.
+ */
+function normalizeJoystickScale(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return JOYSTICK_SCALE_DEFAULT;
+    return Math.min(JOYSTICK_SCALE_MAX, Math.max(JOYSTICK_SCALE_MIN, Math.round(numeric * 100) / 100));
+}
+
+/**
+ * Dimensões proporcionais ao fator de escala.
+ * @param {number} [scale]
+ * @returns {{scale:number,baseRadius:number,knobRadius:number,maxDistance:number}}
+ */
+function getJoystickDimensions(scale = JOYSTICK_SCALE_DEFAULT) {
+    const normalized = normalizeJoystickScale(scale);
+    return {
+        scale: normalized,
+        baseRadius: Math.round(JOYSTICK_BASE_RADIUS * normalized),
+        knobRadius: Math.round(JOYSTICK_KNOB_RADIUS * normalized),
+        maxDistance: Math.round(JOYSTICK_MAX_RADIUS * normalized)
+    };
+}
+
+/**
+ * @param {number} scale
+ * @returns {'P'|'M'|'G'}
+ */
+function joystickScaleLabel(scale) {
+    const normalized = normalizeJoystickScale(scale);
+    if (normalized <= JOYSTICK_SCALE_OPTIONS[0]) return 'P';
+    if (normalized >= JOYSTICK_SCALE_OPTIONS[JOYSTICK_SCALE_OPTIONS.length - 1]) return 'G';
+    return 'M';
+}
+
+/**
+ * @param {Storage|null} [storage]
+ * @returns {number}
+ */
+function loadJoystickScale(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+    if (!storage) return JOYSTICK_SCALE_DEFAULT;
+    try {
+        return normalizeJoystickScale(storage.getItem(JOYSTICK_SCALE_STORAGE_KEY));
+    } catch {
+        return JOYSTICK_SCALE_DEFAULT;
+    }
+}
+
+/**
+ * @param {number} scale
+ * @param {Storage|null} [storage]
+ * @returns {number} O fator efetivamente salvo.
+ */
+function saveJoystickScale(scale, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+    const normalized = normalizeJoystickScale(scale);
+    if (storage) {
+        try {
+            storage.setItem(JOYSTICK_SCALE_STORAGE_KEY, String(normalized));
+        } catch {
+            // Modo privado/quota: mantém o valor apenas em memória.
+        }
+    }
+    return normalized;
+}
+
 class TouchJoystick {
     /**
-     * @param {{baseElement?:HTMLElement|null, knobElement?:HTMLElement|null, maxRadius?:number, deadzone?:number}} [options]
+     * @param {{zoneElement?:HTMLElement|null, baseElement?:HTMLElement|null, knobElement?:HTMLElement|null, containerElement?:HTMLElement|null, scale?:number, deadzone?:number}} [options]
      */
     constructor(options = {}) {
+        this.zoneElement = options.zoneElement || null;
         this.baseElement = options.baseElement || null;
         this.knobElement = options.knobElement || null;
-        this.maxRadius = options.maxRadius || JOYSTICK_MAX_RADIUS;
+        this.containerElement = options.containerElement || null;
         this.deadzone = options.deadzone === undefined ? JOYSTICK_DEADZONE : options.deadzone;
+        this.restMargin = JOYSTICK_REST_MARGIN;
 
         /** @type {number|null} Ponteiro ativo; ignora os demais (multitouch). */
         this.pointerId = null;
@@ -48,6 +124,7 @@ class TouchJoystick {
         this.vector = { x: 0, y: 0 };
         this.enabled = false;
 
+        this.applyScale(options.scale);
         this.bind();
     }
 
@@ -55,22 +132,137 @@ class TouchJoystick {
         return this.pointerId !== null;
     }
 
+    /**
+     * Redimensiona base, knob e alcance de arraste proporcionalmente.
+     * @param {number} [scale]
+     */
+    applyScale(scale = JOYSTICK_SCALE_DEFAULT) {
+        const dimensions = getJoystickDimensions(scale);
+        this.scale = dimensions.scale;
+        this.baseRadius = dimensions.baseRadius;
+        this.knobRadius = dimensions.knobRadius;
+        this.maxDistance = dimensions.maxDistance;
+
+        if (this.baseElement) {
+            this.baseElement.style.width = `${this.baseRadius * 2}px`;
+            this.baseElement.style.height = `${this.baseRadius * 2}px`;
+        }
+        if (this.knobElement) {
+            this.knobElement.style.width = `${this.knobRadius * 2}px`;
+            this.knobElement.style.height = `${this.knobRadius * 2}px`;
+        }
+
+        this.reset();
+        if (this.enabled) this.resetPosition();
+        return dimensions;
+    }
+
+    /** @param {number} scale */
+    setScale(scale) {
+        return this.applyScale(scale);
+    }
+
+    bind() {
+        if (this.zoneElement) {
+            this.zoneElement.addEventListener('pointerdown', (event) => this.handlePointerDown(event));
+        }
+        if (typeof window !== 'undefined') {
+            window.addEventListener('pointermove', (event) => this.handlePointerMove(event));
+            window.addEventListener('pointerup', (event) => this.handlePointerEnd(event));
+            window.addEventListener('pointercancel', (event) => this.handlePointerEnd(event));
+        }
+    }
+
     /** @param {boolean} enabled */
     setEnabled(enabled) {
         this.enabled = Boolean(enabled);
         if (!this.enabled) this.reset();
-        if (this.baseElement) {
-            this.baseElement.classList.toggle('hidden', !this.enabled);
-            this.baseElement.classList.toggle('flex', this.enabled);
+
+        for (const element of [this.zoneElement, this.baseElement]) {
+            if (!element) continue;
+            element.classList.toggle('hidden', !this.enabled);
         }
+        if (this.zoneElement) {
+            this.zoneElement.classList.toggle('pointer-events-none', !this.enabled);
+        }
+        if (this.enabled) this.resetPosition();
     }
 
-    bind() {
+    /** @returns {{left:number,top:number,right:number,bottom:number}} */
+    getBounds() {
+        const rect = this.zoneElement && typeof this.zoneElement.getBoundingClientRect === 'function'
+            ? this.zoneElement.getBoundingClientRect()
+            : { left: 0, top: 0, width: 0, height: 0 };
+        return {
+            left: rect.left,
+            top: rect.top,
+            right: rect.left + rect.width,
+            bottom: rect.top + rect.height
+        };
+    }
+
+    /** Lê as safe areas aplicadas como padding na zona de toque. */
+    getSafeInsets() {
+        if (typeof window === 'undefined' || !this.zoneElement || typeof window.getComputedStyle !== 'function') {
+            return { left: 0, right: 0, bottom: 0 };
+        }
+        const style = window.getComputedStyle(this.zoneElement);
+        return {
+            left: parseFloat(style.paddingLeft) || 0,
+            right: parseFloat(style.paddingRight) || 0,
+            bottom: parseFloat(style.paddingBottom) || 0
+        };
+    }
+
+    /**
+     * Mantém a base inteira dentro da metade esquerda, respeitando bordas e
+     * safe areas, mesmo quando o dedo toca perto do limite.
+     * @param {number} clientX
+     * @param {number} clientY
+     * @returns {{x:number,y:number}}
+     */
+    clampOrigin(clientX, clientY) {
+        const bounds = this.getBounds();
+        const insets = this.getSafeInsets();
+        const margin = 8;
+
+        const minX = bounds.left + insets.left + this.baseRadius + margin;
+        const maxX = bounds.right - insets.right - this.baseRadius - margin;
+        const minY = bounds.top + this.baseRadius + margin;
+        const maxY = bounds.bottom - insets.bottom - this.baseRadius - margin;
+
+        return {
+            x: maxX >= minX ? Math.min(Math.max(clientX, minX), maxX) : (bounds.left + bounds.right) / 2,
+            y: maxY >= minY ? Math.min(Math.max(clientY, minY), maxY) : (bounds.top + bounds.bottom) / 2
+        };
+    }
+
+    /**
+     * @param {number} clientX
+     * @param {number} clientY
+     */
+    setBasePosition(clientX, clientY) {
         if (!this.baseElement) return;
-        this.baseElement.addEventListener('pointerdown', (event) => this.handlePointerDown(event));
-        window.addEventListener('pointermove', (event) => this.handlePointerMove(event));
-        window.addEventListener('pointerup', (event) => this.handlePointerEnd(event));
-        window.addEventListener('pointercancel', (event) => this.handlePointerEnd(event));
+        const container = this.containerElement && typeof this.containerElement.getBoundingClientRect === 'function'
+            ? this.containerElement.getBoundingClientRect()
+            : { left: 0, top: 0 };
+        const x = clientX - container.left;
+        const y = clientY - container.top;
+        this.baseElement.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    }
+
+    /** Reposiciona a base no descanso (canto inferior esquerdo). */
+    resetPosition() {
+        const bounds = this.getBounds();
+        const insets = this.getSafeInsets();
+        const x = bounds.left + insets.left + this.restMargin + this.baseRadius;
+        const y = bounds.bottom - insets.bottom - this.restMargin - this.baseRadius;
+        this.setBasePosition(x, y);
+
+        if (this.baseElement) {
+            this.baseElement.classList.remove('opacity-100');
+            this.baseElement.classList.add('opacity-40');
+        }
     }
 
     /** @param {PointerEvent} event */
@@ -79,15 +271,19 @@ class TouchJoystick {
         if (event.pointerType === 'mouse') return;
 
         this.pointerId = event.pointerId;
+        const origin = this.clampOrigin(event.clientX, event.clientY);
+        this.originX = origin.x;
+        this.originY = origin.y;
+        this.setBasePosition(origin.x, origin.y);
+
         if (this.baseElement) {
-            const rect = this.baseElement.getBoundingClientRect();
-            this.originX = rect.left + rect.width / 2;
-            this.originY = rect.top + rect.height / 2;
-            if (this.baseElement.setPointerCapture) {
-                this.baseElement.setPointerCapture(event.pointerId);
-            }
+            this.baseElement.classList.remove('opacity-40');
+            this.baseElement.classList.add('opacity-100');
         }
-        this.updateFromEvent(event);
+        if (this.zoneElement && this.zoneElement.setPointerCapture) {
+            this.zoneElement.setPointerCapture(event.pointerId);
+        }
+        this.vector = { x: 0, y: 0 };
     }
 
     /** @param {PointerEvent} event */
@@ -106,11 +302,11 @@ class TouchJoystick {
     updateFromEvent(event) {
         const deltaX = event.clientX - this.originX;
         const deltaY = event.clientY - this.originY;
-        this.vector = computeJoystickVector(deltaX, deltaY, this.maxRadius, this.deadzone);
+        this.vector = computeJoystickVector(deltaX, deltaY, this.maxDistance, this.deadzone);
 
         if (this.knobElement) {
             const distance = Math.hypot(deltaX, deltaY);
-            const scale = distance > this.maxRadius ? this.maxRadius / distance : 1;
+            const scale = distance > this.maxDistance ? this.maxDistance / distance : 1;
             this.knobElement.style.transform = `translate(${deltaX * scale}px, ${deltaY * scale}px)`;
         }
     }
@@ -119,5 +315,6 @@ class TouchJoystick {
         this.pointerId = null;
         this.vector = { x: 0, y: 0 };
         if (this.knobElement) this.knobElement.style.transform = 'translate(0px, 0px)';
+        if (this.enabled) this.resetPosition();
     }
 }
