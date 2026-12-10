@@ -344,4 +344,42 @@ Opcional futuro:
 ### 11.3 Layout mobile
 
 - HUD, modais de início, vitória/ranking e game over são compactados em telas landscape curtas (ex.: 640×360 a 932×430) com variantes Tailwind de largura e altura.
-- O joystick fica na parte inferior esquerda, sem sobrepor o HUD superior.
+- Em touch, o container e o canvas ocupam `100vw × 100dvh`; a altura lógica permanece 600 e `viewWidth = round(600 × largura / altura)`.
+- HUD e joystick respeitam `env(safe-area-inset-*)`.
+- Botão `⛶` alterna a Fullscreen API quando suportada.
+- O joystick flutua: em repouso fica no canto inferior esquerdo e, ao tocar em qualquer ponto da metade esquerda, reposiciona-se no toque. Tamanho ajustável em `P/M/G` (0.75×/1×/1.5×), persistido em `localStorage`.
+
+## 12. Estado atual v1.2.0
+
+### 12.1 Progressão e grades
+
+- 5 chaves, 5 portas (`101`–`105`) e 5 dutos; 4 grades com `requiredKeyId`.
+- A chave exata (`===`) desbloqueia a grade: cadeado some, passagem bidirecional.
+- Grades e dutos **sempre exigem `isSmall`**; sem o power-up o jogador não atravessa, mesmo destrancado.
+- O Corredor Norte tem as 3 linhas livres em `x = 18`; `(18,14)` segue duto e `(18,18)` segue grade.
+
+### 12.2 Inimigos
+
+- `SecurityGuard`: cone 75° (`5π/12`), 150 px, persegue 4 s.
+- `ProfessorEnemy`: cone 50° (`5π/18`), 125 px, pausa 1,5 s, leash de setor, persegue 3 s.
+- Marcadores: `!` vermelho pulsante com linha de visão; `?` amarelo em busca sem visão.
+
+### 12.3 HUD, pausa e objetivo
+
+- Ponteiro na borda da câmera aponta para a próxima chave ou para a saída, com distância em metros.
+- `Esc`/`P`/botão `⏸` alternam `PLAYING ↔ PAUSED`; a pausa congela tempo, power-ups, NPCs e partículas.
+- Modal de pausa: Continuar, Reiniciar e `P/M/G` em touch.
+- Atalhos de teclado são ignorados em `INPUT`, `TEXTAREA` e `contentEditable`.
+
+### 12.4 Ranking
+
+- Uma linha por jogador (nome normalizado), com melhor tempo, data do recorde, dispositivo do recorde, total de tentativas e histórico completo.
+- Cada tentativa guarda `device` (`PC`, `Celular`, `Tablet` ou `Outro`), validado no servidor e exibido como badge no histórico.
+- O dispositivo é detectado automaticamente na vitória (`detectDeviceType()`) e pode ser trocado antes de salvar.
+- Clique no nome abre o histórico; `Esc` fecha primeiro o histórico e depois o ranking.
+- Botões **Menu Principal** e **Jogar Novamente** no rodapé.
+- Fallback `localStorage` com a mesma consolidação e exportação JSON.
+
+### 12.5 Versão
+
+- `package.json` em `1.2.0`; `GET /health` retorna `{ status: 'ok', version }`; a tela inicial exibe `v1.2.0`.

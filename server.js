@@ -13,12 +13,14 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = __dirname;
+const PACKAGE_VERSION = require('./package.json').version;
 const DEFAULT_RANKING_FILE = path.join(ROOT, 'data', 'ranking.json');
 const MAX_ENTRIES = 1000;
 const TOP_SIZE = 10;
 const MAX_BODY_BYTES = 1024;
 const MAX_TIME_MS = 86_400_000; // 24 h
 const RANKING_VERSION = 1;
+const DEVICE_TYPES = ['PC', 'Celular', 'Tablet', 'Outro'];
 
 const CONTENT_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -126,19 +128,102 @@ function topEntries(entries, size = TOP_SIZE) {
 }
 
 /**
- * Cria uma entrada completa e imutável a partir de nome e tempo já validados.
+ * Chave de identidade do jogador: NFC, trim e minúsculas.
+ * @param {string} name
+ * @returns {string}
+ */
+function normalizePlayerName(name) {
+    return String(name || '').normalize('NFC').trim().toLocaleLowerCase('pt-BR');
+}
+
+/**
+ * Valida o dispositivo; ausente/inválido tenta inferir pelo User-Agent.
+ * @param {unknown} value
+ * @param {string} [userAgent]
+ * @returns {'PC'|'Celular'|'Tablet'|'Outro'}
+ */
+function normalizeDeviceType(value, userAgent = '') {
+    const device = typeof value === 'string' ? value.trim() : '';
+    const match = DEVICE_TYPES.find((allowed) => allowed.toLowerCase() === device.toLowerCase());
+    if (match) return /** @type {'PC'|'Celular'|'Tablet'|'Outro'} */ (match);
+
+    const ua = String(userAgent || '');
+    if (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return 'Tablet';
+    if (/iPhone|iPod|Android|Mobile|Windows Phone/i.test(ua)) return 'Celular';
+    if (/Windows|Macintosh|Linux|CrOS/i.test(ua)) return 'PC';
+    return 'Outro';
+}
+
+/**
+ * @param {{timeMs:number,date:string,id:string}} a
+ * @param {{timeMs:number,date:string,id:string}} b
+ * @returns {number}
+ */
+function compareAttempts(a, b) {
+    if (a.timeMs !== b.timeMs) return a.timeMs - b.timeMs;
+    const dateA = Date.parse(a.date) || 0;
+    const dateB = Date.parse(b.date) || 0;
+    if (dateA !== dateB) return dateA - dateB;
+    return String(a.id).localeCompare(String(b.id));
+}
+
+/**
  * @param {string} name
  * @param {number} timeMs
+ * @param {string} [date]
+ * @param {string} [id]
  * @returns {{id:string,name:string,timeMs:number,formattedTime:string,date:string}}
  */
-function createEntry(name, timeMs) {
-    return {
-        id: crypto.randomUUID(),
-        name,
-        timeMs,
-        formattedTime: formatTime(timeMs),
-        date: new Date().toISOString()
-    };
+function createAttempt(name, timeMs, date = new Date().toISOString(), id = crypto.randomUUID(), device = 'Outro') {
+    return { id, name, timeMs, formattedTime: formatTime(timeMs), date, device: normalizeDeviceType(device) };
+}
+
+/**
+ * Insere uma tentativa consolidando por jogador (nome case-insensitive).
+ * Mantém o melhor tempo como recorde principal e todos os tempos no histórico.
+ * @param {any[]} entries
+ * @param {{name:string,timeMs:number,date?:string,id?:string}} attempt
+ * @returns {any[]}
+ */
+function recordAttempt(entries, attempt) {
+    const name = sanitizeName(attempt.name);
+    const timeMs = Math.max(0, Math.round(attempt.timeMs));
+    const record = createAttempt(name, timeMs, attempt.date, attempt.id, attempt.device);
+    const key = normalizePlayerName(name);
+    const player = entries.find((entry) => normalizePlayerName(entry.name) === key);
+
+    if (!player) {
+        entries.push({
+            id: record.id,
+            name,
+            timeMs,
+            bestTime: timeMs,
+            formattedTime: record.formattedTime,
+            date: record.date,
+            device: record.device,
+            lastPlayedAt: record.date,
+            attempts: 1,
+            history: [record]
+        });
+        return entries;
+    }
+
+    player.history.push(record);
+    player.history.sort(compareAttempts);
+    player.attempts = player.history.length;
+    player.lastPlayedAt = record.date;
+
+    const best = player.history[0];
+    player.timeMs = best.timeMs;
+    player.bestTime = best.timeMs;
+    player.formattedTime = best.formattedTime;
+    player.date = best.date;
+    player.device = best.device;
+    if (best.id === record.id) {
+        player.id = record.id;
+        player.name = name;
+    }
+    return entries;
 }
 
 /* --------------------------------------------------------------------------
@@ -154,17 +239,36 @@ function normalizeEnvelope(raw) {
         return { version: RANKING_VERSION, updatedAt: new Date().toISOString(), entries: [] };
     }
     const data = /** @type {any} */ (raw);
-    const entries = data.entries.filter((entry) =>
-        entry && typeof entry.name === 'string' &&
-        typeof entry.timeMs === 'number' && Number.isFinite(entry.timeMs) &&
-        typeof entry.date === 'string' && typeof entry.id === 'string'
-    ).map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-        timeMs: Math.max(0, Math.round(entry.timeMs)),
-        formattedTime: typeof entry.formattedTime === 'string' ? entry.formattedTime : formatTime(entry.timeMs),
-        date: entry.date
-    }));
+    /** @type {any[]} */
+    const entries = [];
+
+    // Retrocompatível: entradas antigas (sem history) viram uma tentativa;
+    // entradas novas reidratam todo o histórico.
+    for (const entry of data.entries) {
+        if (!entry || typeof entry.name !== 'string' || typeof entry.date !== 'string') continue;
+
+        if (Array.isArray(entry.history) && entry.history.length) {
+            for (const attempt of entry.history) {
+                if (!attempt || typeof attempt.timeMs !== 'number' || !Number.isFinite(attempt.timeMs)) continue;
+                recordAttempt(entries, {
+                    name: entry.name,
+                    timeMs: attempt.timeMs,
+                    date: typeof attempt.date === 'string' ? attempt.date : entry.date,
+                    id: typeof attempt.id === 'string' ? attempt.id : undefined,
+                    device: attempt.device || entry.device
+                });
+            }
+        } else if (typeof entry.timeMs === 'number' && Number.isFinite(entry.timeMs)) {
+            recordAttempt(entries, {
+                name: entry.name,
+                timeMs: entry.timeMs,
+                date: entry.date,
+                id: typeof entry.id === 'string' ? entry.id : undefined,
+                device: entry.device
+            });
+        }
+    }
+
     return {
         version: RANKING_VERSION,
         updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
@@ -230,17 +334,21 @@ class RankingStore {
     /**
      * @param {string} name Nome já validado.
      * @param {number} timeMs Tempo já validado.
+     * @param {string} [device] Dispositivo já normalizado.
      * @returns {Promise<{entry:any,rank:number,entries:any[],updatedAt:string}>}
      */
-    add(name, timeMs) {
+    add(name, timeMs, device = 'Outro') {
         return this.enqueue(async () => {
             const envelope = await this.ensureLoaded();
-            const entry = createEntry(name, timeMs);
-            envelope.entries.push(entry);
+            const attempt = createAttempt(name, timeMs, undefined, undefined, device);
+            recordAttempt(envelope.entries, attempt);
             envelope.entries = sortEntries(envelope.entries).slice(0, MAX_ENTRIES);
             await this.persist();
-            const rank = envelope.entries.findIndex((item) => item.id === entry.id) + 1;
-            return { entry, rank, entries: topEntries(envelope.entries), updatedAt: envelope.updatedAt };
+
+            const key = normalizePlayerName(name);
+            const entry = envelope.entries.find((item) => normalizePlayerName(item.name) === key);
+            const rank = envelope.entries.indexOf(entry) + 1;
+            return { entry, attempt, rank, entries: topEntries(envelope.entries), updatedAt: envelope.updatedAt };
         });
     }
 
@@ -372,7 +480,7 @@ function createServer(options = {}) {
                     sendJson(res, 405, { error: 'Método não permitido.' }, { Allow: 'GET, HEAD' });
                     return;
                 }
-                sendJson(res, 200, { status: 'ok' });
+                sendJson(res, 200, { status: 'ok', version: PACKAGE_VERSION });
                 return;
             }
 
@@ -410,7 +518,8 @@ function createServer(options = {}) {
                         return;
                     }
 
-                    const result = await store.add(nameCheck.name, timeCheck.timeMs);
+                    const device = normalizeDeviceType(payload && payload.device, String(req.headers['user-agent'] || ''));
+                    const result = await store.add(nameCheck.name, timeCheck.timeMs, device);
                     sendJson(res, 201, result);
                     return;
                 }
@@ -511,6 +620,12 @@ module.exports = {
     compareEntries,
     sortEntries,
     topEntries,
+    normalizePlayerName,
+    normalizeDeviceType,
+    DEVICE_TYPES,
+    compareAttempts,
+    createAttempt,
+    recordAttempt,
     normalizeEnvelope,
     DEFAULT_RANKING_FILE,
     MAX_ENTRIES,

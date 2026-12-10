@@ -623,6 +623,18 @@ class Game {
         this.victoryScreen.classList.add('hidden');
     }
 
+    /** Fecha overlays e volta ao menu principal. */
+    showStartScreen() {
+        this.resetRun();
+        this.state = 'START';
+        this.startScreen.classList.remove('hidden');
+        this.hud.classList.add('hidden');
+        this.hideEndScreens();
+        if (this.pauseScreen) this.pauseScreen.classList.add('hidden');
+        this.updateTouchControls();
+        this.needsRender = true;
+    }
+
     /** Inicia ou reinicia uma partida do zero. */
     startGame() {
         this.audio.init();

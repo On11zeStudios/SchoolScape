@@ -8,6 +8,7 @@ um status e as consequências assumidas.
 | Nº | Título | Status |
 |---|---|---|
 | [001](decision-001-vanilla-2d-architecture.md) | Canvas 2D Vanilla + Tailwind CDN com estrutura modular em `src/` | Aceita |
+| [002](decision-002-consolidated-ranking-history.md) | Ranking consolidado por jogador com histórico | Aceita |
 
 ## Como registrar uma nova decisão
 

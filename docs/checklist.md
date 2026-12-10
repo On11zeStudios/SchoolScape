@@ -259,6 +259,26 @@
 - [x] Testes de FOV, pausa, ponteiro de objetivo e marcadores de alerta.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (76 testes).
 
+## Ranking consolidado, navegação e v1.2.0
+
+- [x] Uma entrada por jogador no ranking principal (nome case-insensitive).
+- [x] Melhor tempo (`bestTime`) e data do recorde exibidos na linha consolidada.
+- [x] Histórico completo de tempos por jogador no JSON e no `localStorage`.
+- [x] Retrocompatibilidade com registros antigos sem `history`.
+- [x] Nome clicável abre o modal de histórico com total de fugas e melhor tempo destacado.
+- [x] `Esc` fecha primeiro o histórico e depois o ranking.
+- [x] Botões **Menu Principal** e **Jogar Novamente** no rodapé do ranking.
+- [x] Versão `1.2.0` em `package.json`, `/health` e tela inicial.
+- [x] Testes de consolidação na API e no fallback local, migração, histórico, navegação e versão.
+- [x] `detectDeviceType()` identifica `PC`, `Celular`, `Tablet` e `Outro`.
+- [x] Seletor de dispositivo em pílulas na vitória, pré-selecionado e editável.
+- [x] `device` validado no servidor e persistido em cada tentativa do histórico.
+- [x] `device` também gravado no fallback `localStorage`.
+- [x] Badge de dispositivo (`💻`/`📱`/`📟`/`🎮`) no modal de histórico.
+- [x] Registros legados sem `device` migrados para `Outro`.
+- [x] `data/ranking.json` é runtime/gitignored e não existe no repositório (nada a limpar).
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (88 testes).
+
 ## Comandos
 
 ```bash
