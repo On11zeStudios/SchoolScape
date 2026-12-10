@@ -373,7 +373,9 @@ Opcional futuro:
 
 ### 12.4 Ranking
 
-- Uma linha por jogador (nome normalizado), com melhor tempo, data do recorde, total de tentativas e histórico completo.
+- Uma linha por jogador (nome normalizado), com melhor tempo, data do recorde, dispositivo do recorde, total de tentativas e histórico completo.
+- Cada tentativa guarda `device` (`PC`, `Celular`, `Tablet` ou `Outro`), validado no servidor e exibido como badge no histórico.
+- O dispositivo é detectado automaticamente na vitória (`detectDeviceType()`) e pode ser trocado antes de salvar.
 - Clique no nome abre o histórico; `Esc` fecha primeiro o histórico e depois o ranking.
 - Botões **Menu Principal** e **Jogar Novamente** no rodapé.
 - Fallback `localStorage` com a mesma consolidação e exportação JSON.

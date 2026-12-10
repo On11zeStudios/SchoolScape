@@ -39,8 +39,16 @@ class RankingService {
             historyList: byId('ranking-history-list'),
             historyClose: /** @type {HTMLButtonElement|null} */ (byId('ranking-history-close')),
             menuButton: /** @type {HTMLButtonElement|null} */ (byId('ranking-menu-btn')),
-            playAgainButton: /** @type {HTMLButtonElement|null} */ (byId('ranking-play-again-btn'))
+            playAgainButton: /** @type {HTMLButtonElement|null} */ (byId('ranking-play-again-btn')),
+            deviceSelector: byId('ranking-device-selector'),
+            deviceButtons: [
+                { device: 'PC', element: /** @type {HTMLButtonElement|null} */ (byId('ranking-device-pc')) },
+                { device: 'Celular', element: /** @type {HTMLButtonElement|null} */ (byId('ranking-device-phone')) },
+                { device: 'Tablet', element: /** @type {HTMLButtonElement|null} */ (byId('ranking-device-tablet')) },
+                { device: 'Outro', element: /** @type {HTMLButtonElement|null} */ (byId('ranking-device-other')) }
+            ]
         };
+        this.selectedDevice = 'Outro';
 
         this.bind();
     }
@@ -55,6 +63,14 @@ class RankingService {
         if (this.element.skip) this.element.skip.addEventListener('click', () => this.close());
         if (this.element.exportButton) this.element.exportButton.addEventListener('click', () => this.exportJson());
         if (this.element.historyClose) this.element.historyClose.addEventListener('click', () => this.closeHistory());
+        for (const option of this.element.deviceButtons) {
+            if (option.element) {
+                option.element.addEventListener('click', () => {
+                    this.selectedDevice = option.device;
+                    this.updateDeviceSelection();
+                });
+            }
+        }
         if (this.element.menuButton) this.element.menuButton.addEventListener('click', () => this.goToMainMenu());
         if (this.element.playAgainButton) this.element.playAgainButton.addEventListener('click', () => this.playAgain());
 
@@ -112,7 +128,7 @@ class RankingService {
             while (list.firstChild) list.removeChild(list.firstChild);
             history.forEach((attempt, index) => {
                 const item = document.createElement('li');
-                item.className = 'grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-lg border border-white/10 bg-slate-950/60 px-3 py-1.5 text-sm';
+                item.className = 'flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-slate-950/60 px-3 py-1.5 text-sm';
 
                 const position = document.createElement('span');
                 position.className = index === 0 ? 'text-base' : 'text-xs font-bold text-slate-500';
@@ -122,12 +138,19 @@ class RankingService {
                 time.className = 'font-heading font-bold text-amber-400';
                 time.textContent = formatMatchTime(Number(attempt.timeMs));
 
+                const device = document.createElement('span');
+                device.className = 'rounded-full border border-white/10 bg-slate-800 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-300';
+                const deviceName = typeof normalizeRankingDevice === 'function' ? normalizeRankingDevice(attempt.device) : 'Outro';
+                const deviceIcon = typeof rankingDeviceIcon === 'function' ? rankingDeviceIcon(deviceName) : '🎮';
+                device.textContent = `${deviceIcon} ${deviceName}`;
+
                 const date = document.createElement('span');
-                date.className = 'text-xs text-slate-400';
+                date.className = 'ml-auto text-xs text-slate-400';
                 date.textContent = formatRankingDate(attempt.date);
 
                 item.appendChild(position);
                 item.appendChild(time);
+                item.appendChild(device);
                 item.appendChild(date);
                 list.appendChild(item);
             });
@@ -144,12 +167,26 @@ class RankingService {
         this.element.historyModal.classList.remove('flex');
     }
 
+    updateDeviceSelection() {
+        for (const option of this.element.deviceButtons) {
+            if (!option.element) continue;
+            const active = option.device === this.selectedDevice;
+            option.element.classList.toggle('bg-indigo-500', active);
+            option.element.classList.toggle('border-indigo-400', active);
+            option.element.classList.toggle('text-white', active);
+            option.element.classList.toggle('bg-slate-800', !active);
+            option.element.classList.toggle('text-slate-300', !active);
+        }
+    }
+
     /** @param {number} timeMs */
     async openVictory(timeMs) {
         this.mode = 'victory';
         this.timeMs = Math.max(0, Math.min(Math.round(Number(timeMs) || 0), RANKING_MAX_TIME_MS));
         this.saved = false;
         this.closeHistory();
+        this.selectedDevice = typeof detectDeviceType === 'function' ? detectDeviceType() : 'Outro';
+        this.updateDeviceSelection();
 
         if (this.element.title) this.element.title.textContent = 'RANKING DA ESCOLA';
         if (this.element.time) this.element.time.textContent = formatMatchTime(this.timeMs);
@@ -273,7 +310,7 @@ class RankingService {
                 const response = await fetchWithTimeout('/api/ranking', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({ name: check.name, timeMs: this.timeMs })
+                    body: JSON.stringify({ name: check.name, timeMs: this.timeMs, device: this.selectedDevice })
                 });
                 if (response.ok) {
                     const data = await response.json();
@@ -299,7 +336,8 @@ class RankingService {
             id: this.newEntryId(),
             name: check.name,
             timeMs: this.timeMs,
-            date: new Date().toISOString()
+            date: new Date().toISOString(),
+            device: this.selectedDevice
         };
         const entries = recordRankingAttempt([...local.entries], attempt)
             .sort(compareRankingEntries)

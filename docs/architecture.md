@@ -404,14 +404,16 @@ Status v1.1.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, além do update d
 ### 18.1 Modelo de dados
 
 - Cada jogador ocupa **uma única linha**, identificada por `normalizePlayerName` (NFC, trim, minúsculas).
-- A entrada consolidada guarda `timeMs`/`bestTime` (melhor tempo), `formattedTime`, `date` (data do recorde), `lastPlayedAt`, `attempts` e `history`.
-- `history` é ordenado por tempo, depois data e id; cada item tem `{ id, timeMs, formattedTime, date }`.
+- A entrada consolidada guarda `timeMs`/`bestTime` (melhor tempo), `formattedTime`, `date` (data do recorde), `device` (do recorde), `lastPlayedAt`, `attempts` e `history`.
+- `history` é ordenado por tempo, depois data e id; cada item tem `{ id, timeMs, formattedTime, date, device }`.
+- `device` é um de `PC`, `Celular`, `Tablet` ou `Outro`. O servidor valida a lista e, se ausente/inválido, infere pelo `User-Agent` (ou usa `Outro`). Registros legados sem o campo viram `Outro`.
 - `recordAttempt` é usada pela API (`server.js`) e pelo fallback local (`src/utils/rankingUtils.js`) com a mesma semântica.
 - `normalizeEnvelope` (servidor) e `consolidateRankingEntries` (cliente) reidratam registros antigos sem `history` e mesclam duplicatas por nome.
 
 ### 18.2 Interface
 
-- O nome na tabela é um botão que abre `ranking-history-modal` com nome, total de fugas e todos os tempos (melhor destacado com 🥇).
+- O nome na tabela é um botão que abre `ranking-history-modal` com nome, total de fugas e todos os tempos (melhor destacado com 🥇), cada um com badge de dispositivo (`💻 PC`, `📱 Celular`, `📟 Tablet`, `🎮 Outro`) e data/hora.
+- Na tela de vitória, `detectDeviceType()` pré-seleciona o dispositivo no seletor em pílulas; o valor escolhido segue no payload do POST e no fallback local.
 - `Esc` fecha primeiro o histórico do jogador e depois o modal de ranking.
 - Os botões **Menu Principal** (`Game.showStartScreen`) e **Jogar Novamente** (`Game.startGame`) ficam no rodapé do ranking.
 

@@ -12,7 +12,8 @@ Cada vitória criava uma linha nova no ranking. O mesmo jogador aparecia várias
 
 - Identificar o jogador por `normalizePlayerName` (NFC + trim + minúsculas).
 - Manter **uma entrada por jogador** no ranking principal com `timeMs`/`bestTime`, data do recorde, `lastPlayedAt`, `attempts` e `history`.
-- Guardar todas as tentativas em `history` (`{ id, timeMs, formattedTime, date }`), ordenadas por tempo.
+- Guardar todas as tentativas em `history` (`{ id, timeMs, formattedTime, date, device }`), ordenadas por tempo.
+- Registrar o dispositivo (`PC`, `Celular`, `Tablet`, `Outro`) em cada tentativa; o servidor valida a lista e infere pelo `User-Agent` quando ausente/inválido.
 - Aplicar a mesma semântica na API (`server.js`) e no fallback `localStorage` (`src/utils/rankingUtils.js`).
 - Migrar registros antigos sem `history` ao carregar, mesclando duplicatas.
 

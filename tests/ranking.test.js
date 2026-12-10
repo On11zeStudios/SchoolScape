@@ -14,6 +14,7 @@ const {
   sortEntries,
   topEntries,
   normalizeEnvelope,
+  normalizeDeviceType,
   createServer
 } = serverModule;
 
@@ -111,6 +112,18 @@ describe('ordenação e Top 10', () => {
     expect(normalized.entries[0].attempts).toBe(2);
     expect(normalized.entries[0].history).toHaveLength(2);
   });
+});
+
+describe('identificação de dispositivo', () => {
+  it('aceita apenas a lista permitida e infere pelo User-Agent quando inválido', () => {
+    expect(normalizeDeviceType('Tablet')).toBe('Tablet');
+    expect(normalizeDeviceType('celular')).toBe('Celular');
+    expect(normalizeDeviceType('Smartwatch')).toBe('Outro');
+    expect(normalizeDeviceType(undefined, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148')).toBe('Celular');
+    expect(normalizeDeviceType('', 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')).toBe('Tablet');
+    expect(normalizeDeviceType('x', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('PC');
+  });
+
 });
 
 describe('versão do projeto', () => {
@@ -237,6 +250,24 @@ describe('API HTTP /api/ranking', () => {
     const persisted = raw.entries.filter(entry => entry.name.toLowerCase() === 'merge');
     expect(persisted).toHaveLength(1);
     expect(persisted[0].history).toHaveLength(3);
+  });
+
+  it('persiste o dispositivo em cada tentativa e no recorde principal', async () => {
+    await post({ name: 'DeviceCheck', timeMs: 300, device: 'Tablet' });
+    const second = await post({ name: 'devicecheck', timeMs: 200, device: 'Celular' });
+    const data = await second.json();
+
+    expect(data.entry.timeMs).toBe(200);
+    expect(data.entry.device).toBe('Celular');
+    expect(data.entry.history.map(attempt => attempt.device)).toEqual(['Celular', 'Tablet']);
+
+    const invalid = await post({ name: 'DeviceCheck', timeMs: 400, device: 'Smartwatch' });
+    const invalidData = await invalid.json();
+    expect(invalidData.entry.history.find(attempt => attempt.timeMs === 400).device).toBe('Outro');
+
+    const list = await (await fetch(`${baseUrl}/api/ranking`)).json();
+    const player = list.entries.find(entry => entry.name.toLowerCase() === 'devicecheck');
+    expect(player.history.every(attempt => typeof attempt.device === 'string')).toBe(true);
   });
 
   it('rejeita nome inválido com 400', async () => {
