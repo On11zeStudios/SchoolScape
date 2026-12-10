@@ -98,8 +98,9 @@ const LEVEL_GRATES = [
 
 /** @type {Array<{id:string,label:string,tiles:Array<[number,number]>}>} */
 const LEVEL_DUCTS = [
-    // O vão em (18,16) mantém o corredor Norte transitável no estado normal.
-    { id: 'duto-a', label: 'Duto A — Sala 2 ↔ Biblioteca', tiles: [[18, 14], [18, 15], [18, 17], [18, 18]] },
+    // Apenas a parede da Sala 2 (18,14) permanece como duto; (18,18) é a grade
+    // da Biblioteca e o corredor Norte fica com as 3 linhas livres em x = 18.
+    { id: 'duto-a', label: 'Duto A — Sala 2 ↔ Biblioteca', tiles: [[18, 14], [18, 18]] },
     { id: 'duto-b', label: 'Duto B — Biblioteca ↔ Pátio', tiles: [[21, 30]] },
     { id: 'duto-c', label: 'Duto C — Banheiros ↔ Quadra', tiles: [[53, 22], [53, 23], [53, 24], [53, 25], [53, 26], [53, 27], [53, 28], [53, 29], [53, 30], [53, 31], [53, 32], [53, 33], [53, 34], [53, 35], [53, 36], [53, 37], [53, 38], [53, 39]] },
     { id: 'duto-d', label: 'Duto D — Banheiro dos Funcionários ↔ Diretoria', tiles: [[7, 42]] },

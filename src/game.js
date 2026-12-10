@@ -582,6 +582,21 @@ class Game {
                     this.showNotification(`🔑 ${keyDef.name} coletada! Abre: ${keyDef.opens}.`, 4000);
                 }
 
+                const unlockedGrates = this.map.unlockGratesForKey(k.id);
+                if (unlockedGrates.length) {
+                    this.audio.playDoorUnlockSound();
+                    for (const grate of unlockedGrates) {
+                        for (const [col, row] of grate.tiles) {
+                            this.particleSystem.addPickupBurst(
+                                col * TILE_SIZE + TILE_SIZE / 2,
+                                row * TILE_SIZE + TILE_SIZE / 2,
+                                '#a855f7'
+                            );
+                        }
+                    }
+                    this.showNotification('🔓 Grade do Duto liberada!', 3500);
+                }
+
                 this.unlockExitIfComplete();
                 this.updateHUD();
             }

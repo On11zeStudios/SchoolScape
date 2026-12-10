@@ -103,11 +103,20 @@ class SchoolMap {
         return true;
     }
 
-    /** @param {number} keyId */
+    /**
+     * Libera apenas as grades cuja chave exigida é exatamente `keyId`.
+     * @param {number} keyId
+     * @returns {GrateData[]} grades desbloqueadas nesta chamada
+     */
     unlockGratesForKey(keyId) {
+        const unlocked = [];
         for (const grate of this.grates) {
-            if (grate.requiredKeyId <= keyId) this.unlockGrate(grate.id);
+            if (grate.requiredKeyId !== keyId) continue;
+            if (this.unlockedGrates[grate.id]) continue;
+            this.unlockGrate(grate.id);
+            unlocked.push(grate);
         }
+        return unlocked;
     }
 
     /** @returns {boolean} */
@@ -190,12 +199,14 @@ class SchoolMap {
 
                 if (tile === TILE.GRATE) {
                     const grate = this.grateAt(col, row);
-                    if (grate && !this.unlockedGrates[grate.id]) {
+                    // Grade liberada: passagem bidirecional em qualquer tamanho.
+                    if (grate && this.unlockedGrates[grate.id]) continue;
+                    if (!isSmall) return { col, row, tile };
+                    if (grate) {
                         const allowed = originX !== undefined && originY !== undefined &&
                             this.canPassGrate(grate, originX, originY);
                         if (!allowed) return { col, row, tile };
                     }
-                    if (!isSmall) return { col, row, tile };
                     continue;
                 }
 
