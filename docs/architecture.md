@@ -34,6 +34,7 @@ Estados:
 
 - `START`: tela inicial.
 - `PLAYING`: `update(dt)` + `render()`.
+- `PAUSED`: `Esc`/`P`/botão do HUD; congela tempo, power-ups, NPCs e partículas; modal com Continuar/Reiniciar e escala do joystick em touch.
 - `GAMEOVER` / `VICTORY`: mundo estático; renderiza apenas o frame de transição.
 
 O flag `needsRender` cobre o primeiro frame, mudanças de resolução e transições de estado. `update()` retorna imediatamente fora de `PLAYING`.
@@ -332,8 +333,8 @@ const SCHOOL = {
 
 ```text
 Aluno      → patrulha waypoints, sem cone, contato = Game Over
-Professor  → patrulha com pausas de 1,5 s, cone 60°/190 px, leash de setor, persegue 3 s
-Segurança  → patrulha, cone 120°/200 px, persegue 4 s, estado CHASE
+Professor  → patrulha com pausas de 1,5 s, cone 50°/125 px, leash de setor, persegue 3 s
+Segurança  → patrulha, cone 75°/150 px, persegue 4 s, estado CHASE
 ```
 
 - Todos compartilham a interface `update(dt, map, player, camera)` e `draw(ctx)`.
@@ -375,3 +376,25 @@ Status v1.1.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, além do update d
   - `update()` pausado enquanto o overlay de retrato estiver ativo.
 - `resetRun()`, `finishRun()`, `blur` e `visibilitychange` chamam `TouchJoystick.reset()`.
 - O layout usa apenas utilitários Tailwind, incluindo variantes arbitrárias de altura (`[@media(max-height:430px)]:`) para telas landscape curtas.
+
+## 17. Polimento de gameplay
+
+### 17.1 Marcadores de alerta
+
+- `SecurityGuard` e `ProfessorEnemy` guardam `canSeePlayer` a cada `update`.
+- `drawAlertMarker` desenha acima do sprite, sem rotação:
+  - `!` vermelho com pulso quando `state === 'CHASE'` e há linha de visão;
+  - `?` amarelo quando a perseguição continua sem visão direta (contagem de busca).
+
+### 17.2 Indicador direcional de objetivo
+
+- `computeEdgePointer(target, camera, margin)` (`src/utils/collision.js`) é pura: projeta o vetor câmera?alvo no retângulo interno do viewport e devolve `{ x, y, angle, offscreen, distance }`.
+- `Game.getObjectiveTarget()` escolhe a chave não coletada de menor `id`; com todas coletadas, aponta para a porta de saída.
+- `drawObjectivePointer()` só desenha durante `PLAYING` e quando o alvo está fora da câmera, com seta, ícone e distância aproximada em metros (1 tile = 1 m).
+
+### 17.3 Pausa
+
+- `Esc`, `KeyP` ou o botão `?` do HUD alternam `PLAYING ? PAUSED` via `togglePause()`.
+- O guard de `shouldIgnoreKeyboardEvent` impede atalhos enquanto o jogador digita.
+- `update()` só roda em `PLAYING`, então pausar congela cronômetro, shrink, NPCs e partículas.
+- O modal `pause-screen` usa `max-h-[calc(100dvh-16px)]` e oferece Continuar, Reiniciar e o seletor `P/M/G` do joystick em touch.

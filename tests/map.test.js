@@ -606,21 +606,21 @@ describe('input de teclado', () => {
 });
 
 describe('ProfessorEnemy', () => {
-  it('usa cone de 60°, alcance de 190 px e pausa de 1,5 s', () => {
+  it('usa cone de 50°, alcance de 125 px e pausa de 1,5 s', () => {
     const professor = new ProfessorEnemy([{ x: 15, y: 9 }, { x: 23, y: 9 }], 100, { x: 14, y: 2, w: 11, h: 12 });
 
-    expect(professor.fovAngle).toBeCloseTo(Math.PI / 3, 6);
-    expect(professor.fovDistance).toBe(190);
+    expect(professor.fovAngle).toBeCloseTo((Math.PI * 5) / 18, 6);
+    expect(professor.fovDistance).toBe(125);
     expect(professor.pauseDuration).toBe(1.5);
     expect(professor.bounds).toEqual({ minX: 560, minY: 80, maxX: 1000, maxY: 560 });
   });
 
-  it('dá ao segurança o funil amplo de 120° e 200 px', () => {
+  it('dá ao segurança o funil de 75° e 150 px', () => {
     const game = createGame();
     const guard = game.guards[0];
 
-    expect(guard.fovAngle).toBeCloseTo((Math.PI * 2) / 3, 6);
-    expect(guard.fovDistance).toBe(200);
+    expect(guard.fovAngle).toBeCloseTo((Math.PI * 5) / 12, 6);
+    expect(guard.fovDistance).toBe(150);
   });
 
   it('pausa ao alcançar um waypoint e não persegue fora do setor', () => {
