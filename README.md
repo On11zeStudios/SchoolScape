@@ -17,7 +17,7 @@ O objetivo é **coletar as 5 chaves**, destravar as portas em cadeia e alcançar
 - **Inimigos:** alunos patrulham waypoints; professores pausam nos waypoints e enxergam em um cone de 120°/200 px dentro do próprio setor; seguranças perseguem o jogador no cone de visão. Paredes bloqueiam a visão.
 - **Iluminação:** o jogador carrega uma área de visão; o restante do mapa permanece escurecido.
 - **Mobile (touch):** em celulares/tablets, um overlay pede para girar para a horizontal (landscape) e um joystick virtual analógico aparece no canto inferior esquerdo durante a partida. O jogo pausa enquanto a tela estiver em retrato.
-- **Ranking (v1.1.0):** ao vencer, o modal exibe o tempo em `MM:SS.mmm`, permite salvar o nome e mostra o Top 10. Com o servidor Node rodando, o ranking é gravado em `data/ranking.json`; em hospedagem estática ou `file://`, cai automaticamente para `localStorage` e permite exportar `ranking.json`.
+- **Ranking (v1.2.0):** ao vencer, o modal exibe o tempo em `MM:SS.mmm`, permite salvar o nome e mostra o Top 10. Com o servidor Node rodando, o ranking é gravado em `data/ranking.json`; em hospedagem estática ou `file://`, cai automaticamente para `localStorage` e permite exportar `ranking.json`.
 
 ## 🕹️ Controles
 

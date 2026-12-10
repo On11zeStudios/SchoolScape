@@ -13,6 +13,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = __dirname;
+const PACKAGE_VERSION = require('./package.json').version;
 const DEFAULT_RANKING_FILE = path.join(ROOT, 'data', 'ranking.json');
 const MAX_ENTRIES = 1000;
 const TOP_SIZE = 10;
@@ -126,19 +127,82 @@ function topEntries(entries, size = TOP_SIZE) {
 }
 
 /**
- * Cria uma entrada completa e imutável a partir de nome e tempo já validados.
+ * Chave de identidade do jogador: NFC, trim e minúsculas.
+ * @param {string} name
+ * @returns {string}
+ */
+function normalizePlayerName(name) {
+    return String(name || '').normalize('NFC').trim().toLocaleLowerCase('pt-BR');
+}
+
+/**
+ * @param {{timeMs:number,date:string,id:string}} a
+ * @param {{timeMs:number,date:string,id:string}} b
+ * @returns {number}
+ */
+function compareAttempts(a, b) {
+    if (a.timeMs !== b.timeMs) return a.timeMs - b.timeMs;
+    const dateA = Date.parse(a.date) || 0;
+    const dateB = Date.parse(b.date) || 0;
+    if (dateA !== dateB) return dateA - dateB;
+    return String(a.id).localeCompare(String(b.id));
+}
+
+/**
  * @param {string} name
  * @param {number} timeMs
+ * @param {string} [date]
+ * @param {string} [id]
  * @returns {{id:string,name:string,timeMs:number,formattedTime:string,date:string}}
  */
-function createEntry(name, timeMs) {
-    return {
-        id: crypto.randomUUID(),
-        name,
-        timeMs,
-        formattedTime: formatTime(timeMs),
-        date: new Date().toISOString()
-    };
+function createAttempt(name, timeMs, date = new Date().toISOString(), id = crypto.randomUUID()) {
+    return { id, name, timeMs, formattedTime: formatTime(timeMs), date };
+}
+
+/**
+ * Insere uma tentativa consolidando por jogador (nome case-insensitive).
+ * Mantém o melhor tempo como recorde principal e todos os tempos no histórico.
+ * @param {any[]} entries
+ * @param {{name:string,timeMs:number,date?:string,id?:string}} attempt
+ * @returns {any[]}
+ */
+function recordAttempt(entries, attempt) {
+    const name = sanitizeName(attempt.name);
+    const timeMs = Math.max(0, Math.round(attempt.timeMs));
+    const record = createAttempt(name, timeMs, attempt.date, attempt.id);
+    const key = normalizePlayerName(name);
+    const player = entries.find((entry) => normalizePlayerName(entry.name) === key);
+
+    if (!player) {
+        entries.push({
+            id: record.id,
+            name,
+            timeMs,
+            bestTime: timeMs,
+            formattedTime: record.formattedTime,
+            date: record.date,
+            lastPlayedAt: record.date,
+            attempts: 1,
+            history: [record]
+        });
+        return entries;
+    }
+
+    player.history.push(record);
+    player.history.sort(compareAttempts);
+    player.attempts = player.history.length;
+    player.lastPlayedAt = record.date;
+
+    const best = player.history[0];
+    player.timeMs = best.timeMs;
+    player.bestTime = best.timeMs;
+    player.formattedTime = best.formattedTime;
+    player.date = best.date;
+    if (best.id === record.id) {
+        player.id = record.id;
+        player.name = name;
+    }
+    return entries;
 }
 
 /* --------------------------------------------------------------------------
@@ -154,17 +218,34 @@ function normalizeEnvelope(raw) {
         return { version: RANKING_VERSION, updatedAt: new Date().toISOString(), entries: [] };
     }
     const data = /** @type {any} */ (raw);
-    const entries = data.entries.filter((entry) =>
-        entry && typeof entry.name === 'string' &&
-        typeof entry.timeMs === 'number' && Number.isFinite(entry.timeMs) &&
-        typeof entry.date === 'string' && typeof entry.id === 'string'
-    ).map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-        timeMs: Math.max(0, Math.round(entry.timeMs)),
-        formattedTime: typeof entry.formattedTime === 'string' ? entry.formattedTime : formatTime(entry.timeMs),
-        date: entry.date
-    }));
+    /** @type {any[]} */
+    const entries = [];
+
+    // Retrocompatível: entradas antigas (sem history) viram uma tentativa;
+    // entradas novas reidratam todo o histórico.
+    for (const entry of data.entries) {
+        if (!entry || typeof entry.name !== 'string' || typeof entry.date !== 'string') continue;
+
+        if (Array.isArray(entry.history) && entry.history.length) {
+            for (const attempt of entry.history) {
+                if (!attempt || typeof attempt.timeMs !== 'number' || !Number.isFinite(attempt.timeMs)) continue;
+                recordAttempt(entries, {
+                    name: entry.name,
+                    timeMs: attempt.timeMs,
+                    date: typeof attempt.date === 'string' ? attempt.date : entry.date,
+                    id: typeof attempt.id === 'string' ? attempt.id : undefined
+                });
+            }
+        } else if (typeof entry.timeMs === 'number' && Number.isFinite(entry.timeMs)) {
+            recordAttempt(entries, {
+                name: entry.name,
+                timeMs: entry.timeMs,
+                date: entry.date,
+                id: typeof entry.id === 'string' ? entry.id : undefined
+            });
+        }
+    }
+
     return {
         version: RANKING_VERSION,
         updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
@@ -235,12 +316,15 @@ class RankingStore {
     add(name, timeMs) {
         return this.enqueue(async () => {
             const envelope = await this.ensureLoaded();
-            const entry = createEntry(name, timeMs);
-            envelope.entries.push(entry);
+            const attempt = createAttempt(name, timeMs);
+            recordAttempt(envelope.entries, attempt);
             envelope.entries = sortEntries(envelope.entries).slice(0, MAX_ENTRIES);
             await this.persist();
-            const rank = envelope.entries.findIndex((item) => item.id === entry.id) + 1;
-            return { entry, rank, entries: topEntries(envelope.entries), updatedAt: envelope.updatedAt };
+
+            const key = normalizePlayerName(name);
+            const entry = envelope.entries.find((item) => normalizePlayerName(item.name) === key);
+            const rank = envelope.entries.indexOf(entry) + 1;
+            return { entry, attempt, rank, entries: topEntries(envelope.entries), updatedAt: envelope.updatedAt };
         });
     }
 
@@ -372,7 +456,7 @@ function createServer(options = {}) {
                     sendJson(res, 405, { error: 'Método não permitido.' }, { Allow: 'GET, HEAD' });
                     return;
                 }
-                sendJson(res, 200, { status: 'ok' });
+                sendJson(res, 200, { status: 'ok', version: PACKAGE_VERSION });
                 return;
             }
 
@@ -511,6 +595,10 @@ module.exports = {
     compareEntries,
     sortEntries,
     topEntries,
+    normalizePlayerName,
+    compareAttempts,
+    createAttempt,
+    recordAttempt,
     normalizeEnvelope,
     DEFAULT_RANKING_FILE,
     MAX_ENTRIES,

@@ -73,6 +73,7 @@
             <div class="flex w-[90%] max-w-[680px] flex-col items-center gap-5 p-8 text-center max-[900px]:gap-3 max-[900px]:p-4 [@media(max-height:430px)]:gap-1.5 [@media(max-height:430px)]:p-2 [@media(max-height:420px)]:gap-1 [@media(max-height:420px)]:p-1">
                 <div class="rounded-full border border-indigo-500/40 bg-indigo-500/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[2px] text-indigo-300">JOGO 2D DE ESCAPE</div>
                 <h1 class="bg-gradient-to-br from-white via-slate-300 to-indigo-400 bg-clip-text font-heading text-5xl font-black leading-none tracking-tight text-transparent max-[900px]:text-3xl [@media(max-height:430px)]:text-2xl">SCHOOL ESCAPE</h1>
+                <p class="font-heading text-[0.7rem] font-bold uppercase tracking-[3px] text-slate-500">v1.2.0</p>
                 <p class="max-w-[480px] text-base italic text-slate-400 max-[900px]:text-sm [@media(max-height:430px)]:text-xs">"Encontre as 5 chaves. Evite alunos, professores e seguranças. Fuja da escola."</p>
 
                 <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
@@ -185,6 +186,20 @@
                 <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
                     <button id="ranking-export-btn" type="button" class="inline-flex cursor-pointer items-center justify-center gap-3 rounded-[14px] border border-white/15 bg-slate-800 px-6 py-2.5 font-heading text-sm font-extrabold uppercase tracking-wide text-slate-100 transition-all duration-200 hover:bg-slate-700 active:translate-y-px active:scale-[0.98]">EXPORTAR RANKING.JSON</button>
                 </div>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="ranking-menu-btn" type="button" class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-white/15 bg-slate-800 px-5 py-2.5 font-heading text-sm font-extrabold uppercase tracking-wide text-slate-100 transition-all duration-200 hover:bg-slate-700 active:translate-y-px active:scale-[0.98]">MENU PRINCIPAL</button>
+                    <button id="ranking-play-again-btn" type="button" class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border-0 bg-gradient-to-br from-emerald-500 to-emerald-600 px-5 py-2.5 font-heading text-sm font-extrabold uppercase tracking-wide text-white transition-all duration-200 hover:-translate-y-0.5 active:translate-y-px active:scale-[0.98]">JOGAR NOVAMENTE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="ranking-history-modal" class="absolute inset-0 z-[65] hidden flex max-h-[calc(100dvh-16px)] items-center justify-center overflow-y-auto bg-[#0b0f19]/90 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ranking-history-title">
+            <div class="flex max-h-[calc(100dvh-16px)] w-[min(92%,460px)] flex-col items-center gap-3 overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/90 p-6 text-center [@media(max-height:420px)]:gap-1.5 [@media(max-height:420px)]:p-3">
+                <div class="text-3xl">📜</div>
+                <h2 id="ranking-history-title" class="font-heading text-2xl font-extrabold text-slate-100">Jogador</h2>
+                <p id="ranking-history-count" class="text-xs font-semibold uppercase tracking-wide text-slate-400"></p>
+                <ol id="ranking-history-list" class="flex max-h-[45dvh] w-full list-none flex-col gap-1.5 overflow-y-auto p-0"></ol>
+                <button id="ranking-history-close" type="button" class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-white/15 bg-slate-800 px-5 py-2.5 font-heading text-sm font-extrabold uppercase tracking-wide text-slate-100 transition-all duration-200 hover:bg-slate-700 active:translate-y-px active:scale-[0.98]">VOLTAR AO RANKING</button>
             </div>
         </div>
 

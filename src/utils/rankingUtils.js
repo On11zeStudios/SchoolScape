@@ -51,6 +51,22 @@ function formatMatchTime(timeMs) {
 }
 
 /**
+ * @param {string} dateString ISO 8601
+ * @returns {string} dd/mm/aaaa hh:mm
+ */
+function formatRankingDate(dateString) {
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+/**
  * Normaliza para NFC e remove espaços externos.
  * @param {unknown} raw
  * @returns {string}
@@ -90,4 +106,108 @@ function compareRankingEntries(a, b) {
     const dateB = Date.parse(b.date) || 0;
     if (dateA !== dateB) return dateA - dateB;
     return a.name.localeCompare(b.name);
+}
+
+/**
+ * Chave de identidade do jogador: NFC, trim e minúsculas.
+ * @param {string} name
+ * @returns {string}
+ */
+function normalizeRankingName(name) {
+    return String(name || '').normalize('NFC').trim().toLocaleLowerCase('pt-BR');
+}
+
+/**
+ * @param {{timeMs:number,date:string,id:string}} a
+ * @param {{timeMs:number,date:string,id:string}} b
+ * @returns {number}
+ */
+function compareRankingAttempts(a, b) {
+    if (a.timeMs !== b.timeMs) return a.timeMs - b.timeMs;
+    const dateA = Date.parse(a.date) || 0;
+    const dateB = Date.parse(b.date) || 0;
+    if (dateA !== dateB) return dateA - dateB;
+    return String(a.id).localeCompare(String(b.id));
+}
+
+/**
+ * Consolida uma tentativa no array por jogador, mantendo o melhor tempo e o
+ * histórico completo. Muta e devolve o array.
+ * @param {any[]} entries
+ * @param {{name:string,timeMs:number,date?:string,id?:string}} attempt
+ * @returns {any[]}
+ */
+function recordRankingAttempt(entries, attempt) {
+    const name = sanitizePlayerName(attempt.name);
+    const timeMs = Math.max(0, Math.round(Number(attempt.timeMs) || 0));
+    const date = typeof attempt.date === 'string' ? attempt.date : new Date().toISOString();
+    const id = attempt.id || `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const record = { id, name, timeMs, formattedTime: formatMatchTime(timeMs), date };
+
+    const key = normalizeRankingName(name);
+    const player = entries.find((entry) => normalizeRankingName(entry.name) === key);
+
+    if (!player) {
+        entries.push({
+            id,
+            name,
+            timeMs,
+            bestTime: timeMs,
+            formattedTime: record.formattedTime,
+            date,
+            lastPlayedAt: date,
+            attempts: 1,
+            history: [record]
+        });
+        return entries;
+    }
+
+    player.history.push(record);
+    player.history.sort(compareRankingAttempts);
+    player.attempts = player.history.length;
+    player.lastPlayedAt = date;
+
+    const best = player.history[0];
+    player.timeMs = best.timeMs;
+    player.bestTime = best.timeMs;
+    player.formattedTime = best.formattedTime;
+    player.date = best.date;
+    if (best.id === record.id) {
+        player.id = record.id;
+        player.name = name;
+    }
+    return entries;
+}
+
+/**
+ * Reidrata registros antigos (sem history) e mescla duplicatas por jogador.
+ * @param {any[]} entries
+ * @returns {any[]}
+ */
+function consolidateRankingEntries(entries) {
+    /** @type {any[]} */
+    const consolidated = [];
+    for (const entry of entries || []) {
+        if (!entry || typeof entry.name !== 'string') continue;
+
+        if (Array.isArray(entry.history) && entry.history.length) {
+            for (const attempt of entry.history) {
+                if (!attempt || typeof attempt.timeMs !== 'number' || !Number.isFinite(attempt.timeMs)) continue;
+                recordRankingAttempt(consolidated, {
+                    name: entry.name,
+                    timeMs: attempt.timeMs,
+                    date: typeof attempt.date === 'string' ? attempt.date : entry.date,
+                    id: typeof attempt.id === 'string' ? attempt.id : undefined
+                });
+            }
+        } else if (typeof entry.timeMs === 'number' && Number.isFinite(entry.timeMs)) {
+            recordRankingAttempt(consolidated, {
+                name: entry.name,
+                timeMs: entry.timeMs,
+                date: typeof entry.date === 'string' ? entry.date : undefined,
+                id: typeof entry.id === 'string' ? entry.id : undefined
+            });
+        }
+    }
+    return consolidated.sort(compareRankingEntries);
 }

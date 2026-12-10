@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import serverModule from '../server.js';
+import packageJson from '../package.json';
 
 const {
   RankingStore,
@@ -96,6 +97,26 @@ describe('ordenação e Top 10', () => {
     expect(normalized.entries).toHaveLength(1);
     expect(normalized.entries[0].formattedTime).toBe('00:00.010');
   });
+
+  it('migra entradas antigas duplicadas para um jogador com histórico', () => {
+    const normalized = normalizeEnvelope({
+      entries: [
+        { id: 'a', name: 'Davi', timeMs: 200, date: '2026-01-02T00:00:00.000Z' },
+        { id: 'b', name: 'davi', timeMs: 100, date: '2026-01-01T00:00:00.000Z' }
+      ]
+    });
+
+    expect(normalized.entries).toHaveLength(1);
+    expect(normalized.entries[0].timeMs).toBe(100);
+    expect(normalized.entries[0].attempts).toBe(2);
+    expect(normalized.entries[0].history).toHaveLength(2);
+  });
+});
+
+describe('versão do projeto', () => {
+  it('mantém package.json em 1.2.0', () => {
+    expect(packageJson.version).toBe('1.2.0');
+  });
 });
 
 describe('persistência concorrente em ranking.json', () => {
@@ -158,10 +179,10 @@ describe('API HTTP /api/ranking', () => {
     });
   }
 
-  it('responde ao health check da plataforma', async () => {
+  it('responde ao health check da plataforma com a versão atual', async () => {
     const response = await fetch(`${baseUrl}/health`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok' });
+    expect(await response.json()).toEqual({ status: 'ok', version: '1.2.0' });
   });
 
   it('começa vazio e retorna o envelope do servidor', async () => {
@@ -194,6 +215,28 @@ describe('API HTTP /api/ranking', () => {
 
     const raw = JSON.parse(fs.readFileSync(rankingFile, 'utf8'));
     expect(raw.entries.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('consolida vitórias do mesmo jogador (case-insensitive) em uma linha com histórico', async () => {
+    await post({ name: 'Merge', timeMs: 900 });
+    await post({ name: 'merge', timeMs: 300 });
+    const response = await post({ name: 'MERGE', timeMs: 600 });
+    expect(response.status).toBe(201);
+    const data = await response.json();
+
+    expect(data.entry.timeMs).toBe(300);
+    expect(data.entry.bestTime).toBe(300);
+    expect(data.entry.attempts).toBe(3);
+    expect(data.entry.history).toHaveLength(3);
+    expect(data.entry.history.map(attempt => attempt.timeMs)).toEqual([300, 600, 900]);
+
+    const mergeRows = data.entries.filter(entry => entry.name.toLowerCase() === 'merge');
+    expect(mergeRows).toHaveLength(1);
+
+    const raw = JSON.parse(fs.readFileSync(rankingFile, 'utf8'));
+    const persisted = raw.entries.filter(entry => entry.name.toLowerCase() === 'merge');
+    expect(persisted).toHaveLength(1);
+    expect(persisted[0].history).toHaveLength(3);
   });
 
   it('rejeita nome inválido com 400', async () => {

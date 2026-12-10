@@ -60,8 +60,12 @@ describe('fetchWithTimeout', () => {
 
 function makeElement() {
   const classes = new Set();
+  const children = [];
+  const listeners = {};
   return {
     classes,
+    children,
+    listeners,
     classList: {
       add: (value) => classes.add(value),
       remove: (value) => classes.delete(value),
@@ -77,12 +81,23 @@ function makeElement() {
     innerText: '',
     value: '',
     disabled: false,
-    firstChild: null,
     style: {},
-    addEventListener() {},
+    get firstChild() {
+      return children[0] || null;
+    },
+    addEventListener(type, handler) {
+      listeners[type] = handler;
+    },
     focus() {},
-    appendChild() {},
-    removeChild() {}
+    appendChild(child) {
+      children.push(child);
+      return child;
+    },
+    removeChild(child) {
+      const index = children.indexOf(child);
+      if (index >= 0) children.splice(index, 1);
+      return child;
+    }
   };
 }
 
@@ -113,6 +128,95 @@ function createServiceSandbox(fetchImpl) {
   vm.runInContext(SERVICE_SOURCE, sandbox);
   return { sandbox, elements };
 }
+
+describe('consolidação local do ranking', () => {
+  it('mantém um registro por jogador com melhor tempo e histórico', () => {
+    const sandbox = createSandbox();
+    vm.runInContext(UTILS_SOURCE, sandbox);
+
+    const entries = vm.runInContext(`
+      (() => {
+        const list = [];
+        recordRankingAttempt(list, { id: 'a', name: 'Davi', timeMs: 200, date: '2026-01-01T00:00:00.000Z' });
+        recordRankingAttempt(list, { id: 'b', name: 'davi', timeMs: 100, date: '2026-01-02T00:00:00.000Z' });
+        recordRankingAttempt(list, { id: 'c', name: 'DAVI', timeMs: 150, date: '2026-01-03T00:00:00.000Z' });
+        return list;
+      })()
+    `, sandbox);
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].timeMs).toBe(100);
+    expect(entries[0].bestTime).toBe(100);
+    expect(entries[0].attempts).toBe(3);
+    expect(entries[0].history.map((attempt) => attempt.timeMs)).toEqual([100, 150, 200]);
+  });
+
+  it('migra registros antigos sem history', () => {
+    const sandbox = createSandbox();
+    vm.runInContext(UTILS_SOURCE, sandbox);
+
+    const entries = vm.runInContext(`consolidateRankingEntries([
+      { id: 'a', name: 'Davi', timeMs: 200, date: '2026-01-02T00:00:00.000Z' },
+      { id: 'b', name: 'davi', timeMs: 100, date: '2026-01-01T00:00:00.000Z' }
+    ])`, sandbox);
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].timeMs).toBe(100);
+    expect(entries[0].history).toHaveLength(2);
+  });
+});
+
+describe('histórico e navegação do ranking', () => {
+  it('abre o histórico ao clicar no nome e fecha com Escape', () => {
+    const { sandbox, elements } = createServiceSandbox(() => Promise.reject(new Error('offline')));
+    const service = vm.runInContext('new RankingService({})', sandbox);
+
+    service.openHistory({
+      name: 'Davi',
+      timeMs: 100,
+      date: '2026-01-01T00:00:00.000Z',
+      history: [
+        { id: 'a', timeMs: 100, formattedTime: '00:00.100', date: '2026-01-01T00:00:00.000Z' },
+        { id: 'b', timeMs: 200, formattedTime: '00:00.200', date: '2026-01-02T00:00:00.000Z' }
+      ]
+    });
+
+    const historyModal = elements.get('ranking-history-modal');
+    expect(historyModal.classList.contains('hidden')).toBe(false);
+    expect(elements.get('ranking-history-title').textContent).toBe('Davi');
+    expect(elements.get('ranking-history-count').textContent).toContain('2');
+    expect(elements.get('ranking-history-list').children).toHaveLength(2);
+    expect(elements.get('ranking-history-list').children[0].children[0].textContent).toBe('🥇');
+
+    historyModal.listeners.keydown({ key: 'Escape', preventDefault() {} });
+    expect(historyModal.classList.contains('hidden')).toBe(true);
+  });
+
+  it('fecha o ranking com Escape quando o histórico já está fechado', () => {
+    const { sandbox, elements } = createServiceSandbox(() => Promise.reject(new Error('offline')));
+    const service = vm.runInContext('new RankingService({})', sandbox);
+    service.show();
+
+    const rankingModal = elements.get('ranking-modal');
+    rankingModal.listeners.keydown({ key: 'Escape', preventDefault() {} });
+    expect(rankingModal.classList.contains('hidden')).toBe(true);
+  });
+
+  it('Menu Principal e Jogar Novamente acionam o Game', () => {
+    const { sandbox } = createServiceSandbox(() => Promise.reject(new Error('offline')));
+    const gameMock = {
+      calls: [],
+      showStartScreen() { this.calls.push('menu'); },
+      startGame() { this.calls.push('play'); }
+    };
+    sandbox.__game = gameMock;
+    const service = vm.runInContext('new RankingService(__game)', sandbox);
+
+    service.goToMainMenu();
+    service.playAgain();
+    expect(gameMock.calls).toEqual(['menu', 'play']);
+  });
+});
 
 describe('RankingService', () => {
   it('cai no fallback localStorage quando a API falha ou expira', async () => {

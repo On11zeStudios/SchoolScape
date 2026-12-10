@@ -32,7 +32,14 @@ class RankingService {
             tableBody: byId('ranking-table-body'),
             empty: byId('ranking-empty'),
             exportButton: /** @type {HTMLButtonElement|null} */ (byId('ranking-export-btn')),
-            rankMessage: byId('ranking-rank-message')
+            rankMessage: byId('ranking-rank-message'),
+            historyModal: byId('ranking-history-modal'),
+            historyTitle: byId('ranking-history-title'),
+            historyCount: byId('ranking-history-count'),
+            historyList: byId('ranking-history-list'),
+            historyClose: /** @type {HTMLButtonElement|null} */ (byId('ranking-history-close')),
+            menuButton: /** @type {HTMLButtonElement|null} */ (byId('ranking-menu-btn')),
+            playAgainButton: /** @type {HTMLButtonElement|null} */ (byId('ranking-play-again-btn'))
         };
 
         this.bind();
@@ -47,14 +54,94 @@ class RankingService {
         }
         if (this.element.skip) this.element.skip.addEventListener('click', () => this.close());
         if (this.element.exportButton) this.element.exportButton.addEventListener('click', () => this.exportJson());
-        if (this.element.modal) {
-            this.element.modal.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
-                    this.close();
-                }
+        if (this.element.historyClose) this.element.historyClose.addEventListener('click', () => this.closeHistory());
+        if (this.element.menuButton) this.element.menuButton.addEventListener('click', () => this.goToMainMenu());
+        if (this.element.playAgainButton) this.element.playAgainButton.addEventListener('click', () => this.playAgain());
+
+        const handleEscape = (event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            if (this.isHistoryOpen()) {
+                this.closeHistory();
+                return;
+            }
+            this.close();
+        };
+        if (this.element.modal) this.element.modal.addEventListener('keydown', handleEscape);
+        if (this.element.historyModal) this.element.historyModal.addEventListener('keydown', handleEscape);
+    }
+
+    isHistoryOpen() {
+        return Boolean(this.element.historyModal && this.element.historyModal.classList.contains('flex'));
+    }
+
+    /** Fecha o ranking e volta ao menu principal. */
+    goToMainMenu() {
+        this.closeHistory();
+        this.close();
+        if (this.game) this.game.showStartScreen();
+    }
+
+    /** Fecha o ranking e inicia uma nova partida imediatamente. */
+    playAgain() {
+        this.closeHistory();
+        this.close();
+        if (this.game) this.game.startGame();
+    }
+
+    /** @param {any} playerEntry */
+    openHistory(playerEntry) {
+        const modal = this.element.historyModal;
+        if (!modal) return;
+
+        const history = Array.isArray(playerEntry.history) && playerEntry.history.length
+            ? [...playerEntry.history].sort(compareRankingAttempts)
+            : [{
+                timeMs: playerEntry.timeMs,
+                formattedTime: formatMatchTime(playerEntry.timeMs),
+                date: playerEntry.date
+            }];
+
+        if (this.element.historyTitle) this.element.historyTitle.textContent = String(playerEntry.name);
+        if (this.element.historyCount) {
+            this.element.historyCount.textContent = `${history.length} fuga${history.length === 1 ? '' : 's'} registrada${history.length === 1 ? '' : 's'}`;
+        }
+
+        const list = this.element.historyList;
+        if (list) {
+            while (list.firstChild) list.removeChild(list.firstChild);
+            history.forEach((attempt, index) => {
+                const item = document.createElement('li');
+                item.className = 'grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-lg border border-white/10 bg-slate-950/60 px-3 py-1.5 text-sm';
+
+                const position = document.createElement('span');
+                position.className = index === 0 ? 'text-base' : 'text-xs font-bold text-slate-500';
+                position.textContent = index === 0 ? '🥇' : `${index + 1}º`;
+
+                const time = document.createElement('span');
+                time.className = 'font-heading font-bold text-amber-400';
+                time.textContent = formatMatchTime(Number(attempt.timeMs));
+
+                const date = document.createElement('span');
+                date.className = 'text-xs text-slate-400';
+                date.textContent = formatRankingDate(attempt.date);
+
+                item.appendChild(position);
+                item.appendChild(time);
+                item.appendChild(date);
+                list.appendChild(item);
             });
         }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (this.element.historyClose) this.element.historyClose.focus();
+    }
+
+    closeHistory() {
+        if (!this.element.historyModal) return;
+        this.element.historyModal.classList.add('hidden');
+        this.element.historyModal.classList.remove('flex');
     }
 
     /** @param {number} timeMs */
@@ -62,6 +149,7 @@ class RankingService {
         this.mode = 'victory';
         this.timeMs = Math.max(0, Math.min(Math.round(Number(timeMs) || 0), RANKING_MAX_TIME_MS));
         this.saved = false;
+        this.closeHistory();
 
         if (this.element.title) this.element.title.textContent = 'RANKING DA ESCOLA';
         if (this.element.time) this.element.time.textContent = formatMatchTime(this.timeMs);
@@ -82,6 +170,7 @@ class RankingService {
 
     async openViewer() {
         this.mode = 'view';
+        this.closeHistory();
         if (this.element.title) this.element.title.textContent = 'TOP 10 DA ESCOLA';
         if (this.element.timeLabel) this.element.timeLabel.classList.add('hidden');
         if (this.element.form) this.element.form.classList.add('hidden');
@@ -138,15 +227,12 @@ class RankingService {
             if (!raw) return { version: 1, updatedAt: '', entries: [] };
             const data = JSON.parse(raw);
             if (!data || !Array.isArray(data.entries)) return { version: 1, updatedAt: '', entries: [] };
-            const entries = data.entries.filter((entry) =>
-                entry && typeof entry.name === 'string' &&
-                typeof entry.timeMs === 'number' && Number.isFinite(entry.timeMs) &&
-                typeof entry.date === 'string'
-            );
+            // Reidrata registros antigos e consolida duplicatas por jogador.
+            const entries = consolidateRankingEntries(data.entries);
             return {
                 version: 1,
                 updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : '',
-                entries: entries.sort(compareRankingEntries).slice(0, RANKING_MAX_ENTRIES)
+                entries: entries.slice(0, RANKING_MAX_ENTRIES)
             };
         } catch {
             return { version: 1, updatedAt: '', entries: [] };
@@ -209,14 +295,15 @@ class RankingService {
         }
 
         const local = this.readLocal();
-        const entry = {
+        const attempt = {
             id: this.newEntryId(),
             name: check.name,
             timeMs: this.timeMs,
-            formattedTime: formatMatchTime(this.timeMs),
             date: new Date().toISOString()
         };
-        const entries = [...local.entries, entry].sort(compareRankingEntries).slice(0, RANKING_MAX_ENTRIES);
+        const entries = recordRankingAttempt([...local.entries], attempt)
+            .sort(compareRankingEntries)
+            .slice(0, RANKING_MAX_ENTRIES);
         const saved = this.writeLocal({ version: 1, updatedAt: new Date().toISOString(), entries });
         if (!saved) {
             if (this.element.error) this.element.error.textContent = 'Não foi possível salvar o ranking local.';
@@ -226,7 +313,8 @@ class RankingService {
 
         this.saved = true;
         this.lastEntries = entries.slice(0, RANKING_TOP_SIZE);
-        const rank = entries.findIndex((item) => item.id === entry.id) + 1;
+        const playerKey = normalizeRankingName(check.name);
+        const rank = entries.findIndex((item) => normalizeRankingName(item.name) === playerKey) + 1;
         this.render(this.lastEntries);
         this.afterSave(rank, true);
     }
@@ -272,9 +360,11 @@ class RankingService {
             position.className = 'font-heading font-extrabold text-amber-400';
             position.textContent = `${index + 1}.`;
 
-            const name = document.createElement('span');
-            name.className = 'truncate font-semibold';
+            const name = document.createElement('button');
+            name.type = 'button';
+            name.className = 'min-w-0 truncate text-left font-semibold text-indigo-300 underline-offset-2 transition hover:text-indigo-200 hover:underline';
             name.textContent = String(entry.name);
+            name.addEventListener('click', () => this.openHistory(entry));
 
             const time = document.createElement('span');
             time.className = 'font-heading font-bold tabular-nums text-slate-400';

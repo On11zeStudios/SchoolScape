@@ -60,6 +60,17 @@ describe('pausa da partida', () => {
     expect(game.gameTime).toBeGreaterThan(snapshot.time);
   });
 
+  it('showStartScreen retorna ao menu principal', () => {
+    const game = createGame();
+    game.state = 'PAUSED';
+    game.showStartScreen();
+
+    expect(game.state).toBe('START');
+    expect(game.startScreen.classList.contains('hidden')).toBe(false);
+    expect(game.hud.classList.contains('hidden')).toBe(true);
+    expect(game.pauseScreen.classList.contains('hidden')).toBe(true);
+  });
+
   it('não pausa fora de uma partida ativa', () => {
     const game = createGame();
     expect(game.state).toBe('START');
