@@ -534,7 +534,7 @@ describe('grades, chaves e Corredor Norte', () => {
     expect(game.map.checkCollision(gate.x, gate.y, 7, true, east.x, east.y)).toBeTruthy();
   });
 
-  it('torna a grade desbloqueada bidirecional e transitável em tamanho normal', () => {
+  it('torna a grade desbloqueada bidirecional, mas ainda exige o estado pequeno', () => {
     const game = createGame();
     game.map.unlockGratesForKey(2);
 
@@ -545,9 +545,30 @@ describe('grades, chaves e Corredor Norte', () => {
     const east = centerOf(col + 1, row);
 
     for (const origin of [west, east]) {
-      expect(game.map.checkCollision(gate.x, gate.y, 14, false, origin.x, origin.y)).toBe(false);
+      expect(game.map.checkCollision(gate.x, gate.y, 14, false, origin.x, origin.y)).toBeTruthy();
       expect(game.map.checkCollision(gate.x, gate.y, 7, true, origin.x, origin.y)).toBe(false);
     }
+  });
+
+  it('exige o estado pequeno em dutos e grades, mesmo com a grade destrancada', () => {
+    const game = createGame();
+    game.map.unlockGratesForKey(2);
+
+    const grate = grateById(game, 'duto-b');
+    const [grateCol, grateRow] = grate.tiles[0];
+    const gate = centerOf(grateCol, grateRow);
+    const grateSide = centerOf(grateCol - 1, grateRow);
+
+    const ductTile = game.map.ducts.find(duct => duct.id === 'duto-c').tiles[5];
+    const [ductCol, ductRow] = ductTile;
+    const duct = centerOf(ductCol, ductRow);
+    const ductSide = centerOf(ductCol - 1, ductRow);
+
+    expect(game.map.checkCollision(gate.x, gate.y, 14, false, grateSide.x, grateSide.y)).toBeTruthy();
+    expect(game.map.checkCollision(duct.x, duct.y, 14, false, ductSide.x, ductSide.y)).toBeTruthy();
+
+    expect(game.map.checkCollision(gate.x, gate.y, 7, true, grateSide.x, grateSide.y)).toBe(false);
+    expect(game.map.checkCollision(duct.x, duct.y, 7, true, ductSide.x, ductSide.y)).toBe(false);
   });
 
   it('remove o cadeado da grade desbloqueada na renderização', () => {
@@ -569,6 +590,18 @@ describe('grades, chaves e Corredor Norte', () => {
     texts.length = 0;
     game.map.drawTile(ctx, col, row, TILE.GRATE);
     expect(texts).not.toContain('🔒');
+  });
+});
+
+describe('input de teclado', () => {
+  it('ignora WASD/setas quando o foco está em campo editável', () => {
+    const game = createGame();
+
+    expect(game.shouldIgnoreKeyboardEvent({ target: { tagName: 'INPUT' } })).toBe(true);
+    expect(game.shouldIgnoreKeyboardEvent({ target: { tagName: 'TEXTAREA' } })).toBe(true);
+    expect(game.shouldIgnoreKeyboardEvent({ target: { tagName: 'DIV', isContentEditable: true } })).toBe(true);
+    expect(game.shouldIgnoreKeyboardEvent({ target: { tagName: 'DIV' } })).toBe(false);
+    expect(game.shouldIgnoreKeyboardEvent({ target: null })).toBe(false);
   });
 });
 

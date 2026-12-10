@@ -198,10 +198,9 @@ class SchoolMap {
                 }
 
                 if (tile === TILE.GRATE) {
-                    const grate = this.grateAt(col, row);
-                    // Grade liberada: passagem bidirecional em qualquer tamanho.
-                    if (grate && this.unlockedGrates[grate.id]) continue;
+                    // Mesmo destrancada, a grade só é transponível no estado pequeno.
                     if (!isSmall) return { col, row, tile };
+                    const grate = this.grateAt(col, row);
                     if (grate) {
                         const allowed = originX !== undefined && originY !== undefined &&
                             this.canPassGrate(grate, originX, originY);
