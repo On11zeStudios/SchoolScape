@@ -485,14 +485,109 @@ describe('fluxo de progressão da partida', () => {
   });
 });
 
+describe('grades, chaves e Corredor Norte', () => {
+  const centerOf = (col, row) => ({ x: col * TILE_SIZE + TILE_SIZE / 2, y: row * TILE_SIZE + TILE_SIZE / 2 });
+
+  function grateById(game, id) {
+    return game.map.grates.find(grate => grate.id === id);
+  }
+
+  it('mantém as 3 linhas do Corredor Norte livres em x = 18', () => {
+    const game = createGame();
+
+    expect(game.map.tileAt(18, 15)).toBe(TILE.CORRIDOR);
+    expect(game.map.tileAt(18, 16)).toBe(TILE.CORRIDOR);
+    expect(game.map.tileAt(18, 17)).toBe(TILE.CORRIDOR);
+    expect(game.map.tileAt(18, 14)).toBe(TILE.DUCT);
+    expect(game.map.tileAt(18, 18)).toBe(TILE.GRATE);
+  });
+
+  it('desbloqueia apenas as grades cuja chave exigida é exatamente a coletada', () => {
+    const game = createGame();
+    game.state = 'PLAYING';
+    game.students = [];
+    game.professors = [];
+    game.guards = [];
+    game.fruits = [];
+
+    const blueKey = game.keys.find(key => key.id === 2);
+    game.player.x = blueKey.x;
+    game.player.y = blueKey.y;
+    game.update(0.016);
+
+    expect(game.map.unlockedGrates['duto-a']).toBe(true);
+    expect(game.map.unlockedGrates['duto-b']).toBe(true);
+    expect(game.map.unlockedGrates['duto-d']).toBe(false);
+    expect(game.map.unlockedGrates['duto-e']).toBe(false);
+  });
+
+  it('bloqueia a grade trancada em tamanho normal e só entra pelo lado autorizado quando pequeno', () => {
+    const game = createGame();
+    const grate = grateById(game, 'duto-b'); // openFrom: west
+    const [col, row] = grate.tiles[0];
+    const gate = centerOf(col, row);
+    const west = centerOf(col - 1, row);
+    const east = centerOf(col + 1, row);
+
+    expect(game.map.checkCollision(gate.x, gate.y, 14, false, west.x, west.y)).toBeTruthy();
+    expect(game.map.checkCollision(gate.x, gate.y, 7, true, west.x, west.y)).toBe(false);
+    expect(game.map.checkCollision(gate.x, gate.y, 7, true, east.x, east.y)).toBeTruthy();
+  });
+
+  it('torna a grade desbloqueada bidirecional e transitável em tamanho normal', () => {
+    const game = createGame();
+    game.map.unlockGratesForKey(2);
+
+    const grate = grateById(game, 'duto-b');
+    const [col, row] = grate.tiles[0];
+    const gate = centerOf(col, row);
+    const west = centerOf(col - 1, row);
+    const east = centerOf(col + 1, row);
+
+    for (const origin of [west, east]) {
+      expect(game.map.checkCollision(gate.x, gate.y, 14, false, origin.x, origin.y)).toBe(false);
+      expect(game.map.checkCollision(gate.x, gate.y, 7, true, origin.x, origin.y)).toBe(false);
+    }
+  });
+
+  it('remove o cadeado da grade desbloqueada na renderização', () => {
+    const game = createGame();
+    const [col, row] = grateById(game, 'duto-a').tiles[0];
+    const texts = [];
+    const ctx = new Proxy({}, {
+      get: (_target, prop) => {
+        if (prop === 'fillText') return (text) => texts.push(text);
+        return () => {};
+      },
+      set: () => true
+    });
+
+    game.map.drawTile(ctx, col, row, TILE.GRATE);
+    expect(texts).toContain('🔒');
+
+    game.map.unlockGratesForKey(2);
+    texts.length = 0;
+    game.map.drawTile(ctx, col, row, TILE.GRATE);
+    expect(texts).not.toContain('🔒');
+  });
+});
+
 describe('ProfessorEnemy', () => {
-  it('usa cone de 120°, alcance de 200 px e pausa de 1,5 s', () => {
+  it('usa cone de 60°, alcance de 190 px e pausa de 1,5 s', () => {
     const professor = new ProfessorEnemy([{ x: 15, y: 9 }, { x: 23, y: 9 }], 100, { x: 14, y: 2, w: 11, h: 12 });
 
-    expect(professor.fovAngle).toBeCloseTo((Math.PI * 2) / 3, 6);
-    expect(professor.fovDistance).toBe(200);
+    expect(professor.fovAngle).toBeCloseTo(Math.PI / 3, 6);
+    expect(professor.fovDistance).toBe(190);
     expect(professor.pauseDuration).toBe(1.5);
     expect(professor.bounds).toEqual({ minX: 560, minY: 80, maxX: 1000, maxY: 560 });
+  });
+
+  it('dá ao segurança o funil amplo de 120° e 200 px', () => {
+    const game = createGame();
+    const guard = game.guards[0];
+
+    expect(guard.fovAngle).toBeCloseTo((Math.PI * 2) / 3, 6);
+    expect(guard.fovDistance).toBe(200);
   });
 
   it('pausa ao alcançar um waypoint e não persegue fora do setor', () => {

@@ -112,9 +112,9 @@ class SecurityGuard {
         this.angle = 0;
         this.animTimer = 0;
 
-        // Visão do Lanterna/Cone
-        this.fovAngle = Math.PI / 3; // 60 graus
-        this.fovDistance = 190;
+        // Visão do Lanterna/Cone: funil amplo e longo do inspetor.
+        this.fovAngle = (Math.PI * 2) / 3; // 120 graus
+        this.fovDistance = 200;
         this.state = 'PATROL'; // 'PATROL' ou 'CHASE'
         this.alertTimer = 0;
     }
@@ -358,9 +358,9 @@ class ProfessorEnemy {
         this.pauseDuration = 1.5;
         this.pauseTimer = 0;
 
-        // Cone de visão amplo: 120° e 200 px.
-        this.fovAngle = (Math.PI * 2) / 3;
-        this.fovDistance = 200;
+        // Cone de visão estreito e curto do professor: 60° e 190 px.
+        this.fovAngle = Math.PI / 3;
+        this.fovDistance = 190;
         this.state = 'PATROL';
         this.alertTimer = 0;
 

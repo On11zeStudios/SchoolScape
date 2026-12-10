@@ -222,6 +222,18 @@
 - [x] Testes de ativação flutuante, vetores, clamp, multitouch e persistência da escala.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (60 testes).
 
+## Correções de corredor, grades e cones
+
+- [x] Corredor Norte com as 3 linhas livres em `x = 18`; `(18,14)` continua duto e `(18,18)` continua grade.
+- [x] `unlockGratesForKey` usa correspondência exata (`===`) com `requiredKeyId`.
+- [x] Coleta da chave desbloqueia as grades correspondentes com som, partículas e toast.
+- [x] Cadeado `🔒` removido da grade desbloqueada (renderização verde).
+- [x] Grade desbloqueada é bidirecional e transitável em tamanho normal.
+- [x] Grade trancada continua unidirecional e exigindo o estado pequeno.
+- [x] `SecurityGuard` com cone 120°/200 px; `ProfessorEnemy` com 60°/190 px.
+- [x] Testes de FOV, corredor, desbloqueio por chave, bidirecionalidade e cadeado.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (66 testes).
+
 ## Comandos
 
 ```bash

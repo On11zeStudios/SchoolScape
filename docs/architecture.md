@@ -62,7 +62,7 @@ O flag `needsRender` cobre o primeiro frame, mudanças de resolução e transiç
 
 - `grid`: cópia mutável da matriz 64 × 48.
 - `unlockedDoors`: mapa de IDs `101`–`105`.
-- `unlockedGrates`: estado das grades (reservado para atalhos liberáveis).
+- `unlockedGrates`: estado das grades. A coleta da chave com `requiredKeyId` exato desbloqueia a grade, tornando-a bidirecional e transitável em qualquer tamanho.
 - `decorations`: elementos visuais sem colisão de gameplay.
 
 Tipos relevantes:
@@ -74,7 +74,7 @@ Tipos relevantes:
 | `2` | sala de aula | livre |
 | `4`, `5` | biblioteca/escritórios | livre |
 | `6` | duto | bloqueia se normal; livre se pequeno |
-| `7` | grade unidirecional | só pequeno e apenas pelo lado liberado |
+| `7` | grade | trancada: só pequeno e pelo lado liberado; desbloqueada: qualquer tamanho e sentido |
 | `8`, `9`, `10`, `11`, `12` | refeitório, quadra, banheiro, pátio, cozinha | livre |
 | `101`–`105` | portas nomeadas | bloqueiam até a chave correspondente |
 | `99` | saída | bloqueia até a Porta 5 ser destrancada |
@@ -306,18 +306,19 @@ const SCHOOL = {
 | Tile | Uso | Colisão |
 |---|---|---|
 | `6` | duto | só pequeno |
-| `7` | grade unidirecional | bloqueia do lado não liberado |
+| `7` | grade | trancada bloqueia do lado não liberado; desbloqueada libera os dois sentidos |
 | `99` | saída | só com 5 chaves |
 | `100+` | portas nomeadas | enquanto trancadas |
 
-- A grade unidirecional guarda `openFrom` (lado liberado) e é validada por testes de estado.
-- Dutos que cruzam uma porta de progressão usam grade liberada pelo lado já autorizado, funcionando apenas como atalho de volta (ex.: Duto D liberado pela Diretoria e Duto E liberado pela Secretaria).
+- A grade guarda `openFrom` (lado liberado) e `requiredKeyId`; enquanto trancada é unidirecional e exige o estado pequeno.
+- Ao coletar a chave de `requiredKeyId` exato, `unlockGratesForKey` marca `unlockedGrates[id] = true`: a grade passa a aceitar os dois sentidos e o tamanho normal, e o cadeado some da renderização.
+- Dutos que cruzam uma porta de progressão usam grade liberada pelo lado já autorizado, funcionando apenas como atalho de volta até a chave correspondente ser coletada (ex.: Duto D com a chave da Diretoria e Duto E com a da Secretaria).
 - Portas e grades têm representação visual própria e som de interação.
 
 ### 15.3 Progressão e validação matemática
 
 - A progressão é modelada como grafo de estados `(tile, bitmaskChaves, isSmall)`.
-- Arestas: andar entre tiles caminháveis; atravessar porta se a chave correspondente estiver no bitmask; atravessar duto se `isSmall`; atravessar grade se o lado liberado já foi visitado.
+- Arestas: andar entre tiles caminháveis; atravessar porta se a chave correspondente estiver no bitmask; atravessar duto se `isSmall`; atravessar grade trancada se `isSmall` e o lado liberado já foi visitado; atravessar grade desbloqueada em qualquer tamanho e sentido.
 - O teste executa BFS a partir do spawn e prova que:
   1. a chave 1 é alcançável;
   2. após pegar a chave 1, a chave 2 é alcançável;
@@ -330,8 +331,8 @@ const SCHOOL = {
 
 ```text
 Aluno      → patrulha waypoints, sem cone, contato = Game Over
-Professor  → patrulha com pausas de 1,5 s, cone 120°/200 px, leash de setor, persegue 3 s
-Segurança  → patrulha, cone 60°/190 px, persegue 4 s, estado CHASE
+Professor  → patrulha com pausas de 1,5 s, cone 60°/190 px, leash de setor, persegue 3 s
+Segurança  → patrulha, cone 120°/200 px, persegue 4 s, estado CHASE
 ```
 
 - Todos compartilham a interface `update(dt, map, player, camera)` e `draw(ctx)`.
