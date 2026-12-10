@@ -46,6 +46,7 @@ O flag `needsRender` cobre o primeiro frame, mudanças de resolução e transiç
 - `clearInput()` é chamado em `window.blur` e em `visibilitychange` quando a aba fica oculta.
 - `KeyR` reinicia a partida; setas e WASD têm `preventDefault`.
 - O uso de `code` evita dependência de layout e o uso de `Set` permite múltiplas teclas equivalentes.
+- `shouldIgnoreKeyboardEvent(event)` descarta `keydown`/`keyup` quando o alvo é `INPUT`, `TEXTAREA` ou `contentEditable`, permitindo digitar `WASD` e setas no campo de nome do ranking.
 - Em touch, `TouchJoystick` expõe um vetor analógico `{ x, y }` que `Game` repassa em `input.x`/`input.y`; `Player` usa o analógico quando a magnitude passa de `0.05` e recai nos booleanos de teclado caso contrário.
 - `Game.update()` retorna imediatamente quando `isPortraitBlocked` está ativo (touch em retrato).
 
@@ -62,7 +63,7 @@ O flag `needsRender` cobre o primeiro frame, mudanças de resolução e transiç
 
 - `grid`: cópia mutável da matriz 64 × 48.
 - `unlockedDoors`: mapa de IDs `101`–`105`.
-- `unlockedGrates`: estado das grades. A coleta da chave com `requiredKeyId` exato desbloqueia a grade, tornando-a bidirecional e transitável em qualquer tamanho.
+- `unlockedGrates`: estado das grades. A coleta da chave com `requiredKeyId` exato desbloqueia a grade, tornando-a bidirecional; a passagem continua exigindo `isSmall`.
 - `decorations`: elementos visuais sem colisão de gameplay.
 
 Tipos relevantes:
@@ -74,7 +75,7 @@ Tipos relevantes:
 | `2` | sala de aula | livre |
 | `4`, `5` | biblioteca/escritórios | livre |
 | `6` | duto | bloqueia se normal; livre se pequeno |
-| `7` | grade | trancada: só pequeno e pelo lado liberado; desbloqueada: qualquer tamanho e sentido |
+| `7` | grade | sempre exige `isSmall`; trancada só pelo lado liberado, desbloqueada nos dois sentidos |
 | `8`, `9`, `10`, `11`, `12` | refeitório, quadra, banheiro, pátio, cozinha | livre |
 | `101`–`105` | portas nomeadas | bloqueiam até a chave correspondente |
 | `99` | saída | bloqueia até a Porta 5 ser destrancada |
@@ -306,19 +307,19 @@ const SCHOOL = {
 | Tile | Uso | Colisão |
 |---|---|---|
 | `6` | duto | só pequeno |
-| `7` | grade | trancada bloqueia do lado não liberado; desbloqueada libera os dois sentidos |
+| `7` | grade | sempre exige `isSmall`; trancada bloqueia do lado não liberado, desbloqueada libera os dois sentidos |
 | `99` | saída | só com 5 chaves |
 | `100+` | portas nomeadas | enquanto trancadas |
 
 - A grade guarda `openFrom` (lado liberado) e `requiredKeyId`; enquanto trancada é unidirecional e exige o estado pequeno.
-- Ao coletar a chave de `requiredKeyId` exato, `unlockGratesForKey` marca `unlockedGrates[id] = true`: a grade passa a aceitar os dois sentidos e o tamanho normal, e o cadeado some da renderização.
+- Ao coletar a chave de `requiredKeyId` exato, `unlockGratesForKey` marca `unlockedGrates[id] = true`: a grade passa a aceitar os dois sentidos (sempre no estado pequeno) e o cadeado some da renderização.
 - Dutos que cruzam uma porta de progressão usam grade liberada pelo lado já autorizado, funcionando apenas como atalho de volta até a chave correspondente ser coletada (ex.: Duto D com a chave da Diretoria e Duto E com a da Secretaria).
 - Portas e grades têm representação visual própria e som de interação.
 
 ### 15.3 Progressão e validação matemática
 
 - A progressão é modelada como grafo de estados `(tile, bitmaskChaves, isSmall)`.
-- Arestas: andar entre tiles caminháveis; atravessar porta se a chave correspondente estiver no bitmask; atravessar duto se `isSmall`; atravessar grade trancada se `isSmall` e o lado liberado já foi visitado; atravessar grade desbloqueada em qualquer tamanho e sentido.
+- Arestas: andar entre tiles caminháveis; atravessar porta se a chave correspondente estiver no bitmask; atravessar duto se `isSmall`; atravessar grade trancada se `isSmall` e o lado liberado já foi visitado; atravessar grade desbloqueada se `isSmall` (nos dois sentidos).
 - O teste executa BFS a partir do spawn e prova que:
   1. a chave 1 é alcançável;
   2. após pegar a chave 1, a chave 2 é alcançável;

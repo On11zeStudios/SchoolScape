@@ -234,6 +234,16 @@
 - [x] Testes de FOV, corredor, desbloqueio por chave, bidirecionalidade e cadeado.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (66 testes).
 
+## Grades somente no estado pequeno e digitação no nome
+
+- [x] `TILE.GRATE` e `TILE.DUCT` sempre exigem `isSmall`, mesmo com a grade destrancada.
+- [x] Grade destrancada: cadeado removido, bidirecional e apenas no estado pequeno.
+- [x] Grade trancada: cadeado visível e bloqueio de passagem.
+- [x] `keydown`/`keyup` ignorados quando o foco está em `INPUT`, `TEXTAREA` ou `contentEditable`.
+- [x] `WASD` e setas podem ser digitados no campo de nome do ranking.
+- [x] Testes de grade/duto em tamanho normal e pequeno, e de alvo editável.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (68 testes).
+
 ## Comandos
 
 ```bash

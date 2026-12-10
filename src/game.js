@@ -214,8 +214,21 @@ class Game {
         ];
     }
 
+    /**
+     * Ignora atalhos e movimento enquanto o jogador digita em um campo.
+     * @param {KeyboardEvent} event
+     * @returns {boolean}
+     */
+    shouldIgnoreKeyboardEvent(event) {
+        const target = /** @type {HTMLElement|null} */ (event.target);
+        const tag = target ? target.tagName : '';
+        return tag === 'INPUT' || tag === 'TEXTAREA' || Boolean(target && target.isContentEditable);
+    }
+
     bindEvents() {
         window.addEventListener('keydown', (e) => {
+            if (this.shouldIgnoreKeyboardEvent(e)) return;
+
             if (e.code === 'KeyR' && !e.repeat) {
                 e.preventDefault();
                 this.startGame();
@@ -229,6 +242,7 @@ class Game {
         });
 
         window.addEventListener('keyup', (e) => {
+            if (this.shouldIgnoreKeyboardEvent(e)) return;
             this.handleKey(e.code, false);
         });
 
