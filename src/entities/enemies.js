@@ -2,6 +2,26 @@
    ESCAPE DA ESCOLA — INIMIGOS: ALUNOS, PROFESSORES E SEGURANÇAS (js/enemies.js)
    ========================================================================== */
 
+/**
+ * Marcador de alerta acima do NPC: "!" ao perseguir com visão direta e
+ * "?" durante a contagem de busca após perder o jogador de vista.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {boolean} hasLineOfSight
+ * @param {number} [pulse]
+ */
+function drawAlertMarker(ctx, x, y, hasLineOfSight, pulse = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = hasLineOfSight ? '#ef4444' : '#facc15';
+    ctx.font = 'bold 18px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(hasLineOfSight ? '!' : '?', 0, 0);
+    ctx.restore();
+}
+
 class StudentEnemy {
     /**
      * @param {Array<{x:number,y:number}>} waypoints
@@ -112,11 +132,12 @@ class SecurityGuard {
         this.angle = 0;
         this.animTimer = 0;
 
-        // Visão do Lanterna/Cone: funil amplo e longo do inspetor.
-        this.fovAngle = (Math.PI * 2) / 3; // 120 graus
-        this.fovDistance = 200;
+        // Visão do Lanterna/Cone do inspetor: 75° e 150 px.
+        this.fovAngle = (Math.PI * 5) / 12;
+        this.fovDistance = 150;
         this.state = 'PATROL'; // 'PATROL' ou 'CHASE'
         this.alertTimer = 0;
+        this.canSeePlayer = false;
     }
 
     /**
@@ -130,6 +151,7 @@ class SecurityGuard {
         // Culling: se o guarda está longe da câmera, evita o raycast de visão.
         const nearCamera = !camera || this.isNearCamera(camera);
         const canSeePlayer = nearCamera && this.checkVisionCone(player, map);
+        this.canSeePlayer = canSeePlayer;
 
         if (canSeePlayer) {
             if (this.state !== 'CHASE') {
@@ -328,13 +350,18 @@ class SecurityGuard {
         ctx.fillRect(8, -7, 6, 14);
 
         ctx.restore();
+
+        if (this.state === 'CHASE') {
+            const pulse = this.canSeePlayer ? 1 + Math.sin(this.animTimer * 4) * 0.12 : 1;
+            drawAlertMarker(ctx, this.x, this.y - this.radius - 14, this.canSeePlayer, pulse);
+        }
     }
 }
 
 /**
  * Professor: patrulha devagar, para 1,5 s nos waypoints e enxerga em um cone
- * mais largo que o do segurança. A perseguição é limitada à bounding box do
- * setor onde ele patrulha, impedindo que atravesse o mapa atrás do jogador.
+ * estreito e curto. A perseguição é limitada à bounding box do setor onde ele
+ * patrulha, impedindo que atravesse o mapa atrás do jogador.
  */
 class ProfessorEnemy {
     /**
@@ -358,11 +385,12 @@ class ProfessorEnemy {
         this.pauseDuration = 1.5;
         this.pauseTimer = 0;
 
-        // Cone de visão estreito e curto do professor: 60° e 190 px.
-        this.fovAngle = Math.PI / 3;
-        this.fovDistance = 190;
+        // Cone de visão estreito e curto do professor: 50° e 125 px.
+        this.fovAngle = (Math.PI * 5) / 18;
+        this.fovDistance = 125;
         this.state = 'PATROL';
         this.alertTimer = 0;
+        this.canSeePlayer = false;
 
         /** @type {{minX:number,minY:number,maxX:number,maxY:number}|null} */
         this.bounds = sector ? {
@@ -385,6 +413,7 @@ class ProfessorEnemy {
         const nearCamera = !camera || this.isNearCamera(camera);
         const playerInSector = this.isInsideSector(player.x, player.y);
         const canSeePlayer = nearCamera && playerInSector && this.checkVisionCone(player, map);
+        this.canSeePlayer = canSeePlayer;
 
         if (canSeePlayer) {
             if (this.state !== 'CHASE') {
@@ -593,5 +622,10 @@ class ProfessorEnemy {
         ctx.stroke();
 
         ctx.restore();
+
+        if (this.state === 'CHASE') {
+            const pulse = this.canSeePlayer ? 1 + Math.sin(this.animTimer * 4) * 0.12 : 1;
+            drawAlertMarker(ctx, this.x, this.y - this.radius - 14, this.canSeePlayer, pulse);
+        }
     }
 }

@@ -244,6 +244,21 @@
 - [x] Testes de grade/duto em tamanho normal e pequeno, e de alvo editável.
 - [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (68 testes).
 
+## Polimento de gameplay e balanceamento
+
+- [x] `SecurityGuard` com cone 75° (`5π/12`) e 150 px.
+- [x] `ProfessorEnemy` com cone 50° (`5π/18`) e 125 px.
+- [x] Marcador `!` vermelho pulsante ao perseguir com linha de visão.
+- [x] Marcador `?` amarelo durante a contagem de busca sem visão.
+- [x] Ponteiro direcional na borda da câmera para a próxima chave ou saída.
+- [x] Distância aproximada em metros no ponteiro (1 tile = 1 m).
+- [x] Botão de pausa no HUD e atalhos `Esc` / `P`.
+- [x] Pausa congela cronômetro, power-ups, NPCs e partículas.
+- [x] Modal de pausa com Continuar, Reiniciar e seletor `P/M/G` em touch.
+- [x] Atalhos ignorados em campos editáveis.
+- [x] Testes de FOV, pausa, ponteiro de objetivo e marcadores de alerta.
+- [x] `npm run lint`, `npm run typecheck` e `npm test` verdes (76 testes).
+
 ## Comandos
 
 ```bash

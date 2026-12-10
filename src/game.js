@@ -212,6 +212,16 @@ class Game {
             { scale: 1, element: document.getElementById('start-joystick-scale-medium') },
             { scale: 1.5, element: document.getElementById('start-joystick-scale-large') }
         ];
+        this.pauseScreen = document.getElementById('pause-screen');
+        this.pauseButton = document.getElementById('hud-pause-btn');
+        this.pauseResumeButton = document.getElementById('pause-resume-btn');
+        this.pauseRestartButton = document.getElementById('pause-restart-btn');
+        this.pauseJoystickSizeElement = document.getElementById('pause-joystick-size');
+        this.pauseJoystickScaleButtons = [
+            { scale: 0.75, element: document.getElementById('pause-joystick-scale-small') },
+            { scale: 1, element: document.getElementById('pause-joystick-scale-medium') },
+            { scale: 1.5, element: document.getElementById('pause-joystick-scale-large') }
+        ];
     }
 
     /**
@@ -228,6 +238,12 @@ class Game {
     bindEvents() {
         window.addEventListener('keydown', (e) => {
             if (this.shouldIgnoreKeyboardEvent(e)) return;
+
+            if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+                e.preventDefault();
+                this.togglePause();
+                return;
+            }
 
             if (e.code === 'KeyR' && !e.repeat) {
                 e.preventDefault();
@@ -293,6 +309,42 @@ class Game {
         if (this.hudJoystickSizeButton) {
             this.hudJoystickSizeButton.addEventListener('click', () => this.cycleJoystickScale());
         }
+
+        if (this.pauseButton) this.pauseButton.addEventListener('click', () => this.togglePause());
+        if (this.pauseResumeButton) this.pauseResumeButton.addEventListener('click', () => this.resumeGame());
+        if (this.pauseRestartButton) this.pauseRestartButton.addEventListener('click', () => this.startGame());
+        for (const option of this.pauseJoystickScaleButtons) {
+            if (option.element) {
+                option.element.addEventListener('click', () => this.applyJoystickScale(option.scale));
+            }
+        }
+    }
+
+    /** Alterna pausa apenas durante uma partida ativa. */
+    togglePause() {
+        if (this.state === 'PLAYING') this.pauseGame();
+        else if (this.state === 'PAUSED') this.resumeGame();
+    }
+
+    pauseGame() {
+        if (this.state !== 'PLAYING') return;
+        this.state = 'PAUSED';
+        this.clearInput();
+        if (this.touchJoystick) this.touchJoystick.reset();
+        if (this.pauseScreen) this.pauseScreen.classList.remove('hidden');
+        if (this.pauseButton) this.pauseButton.innerText = '▶';
+        this.updateTouchControls();
+        this.needsRender = true;
+    }
+
+    resumeGame() {
+        if (this.state !== 'PAUSED') return;
+        this.state = 'PLAYING';
+        if (this.pauseScreen) this.pauseScreen.classList.add('hidden');
+        if (this.pauseButton) this.pauseButton.innerText = '⏸';
+        this.updateTouchControls();
+        this.lastTime = performance.now();
+        this.needsRender = true;
     }
 
     /** @param {number} scale */
@@ -316,17 +368,72 @@ class Game {
             this.hudJoystickSizeButton.classList.toggle('hidden', !this.isTouchDevice);
             this.hudJoystickSizeButton.classList.toggle('flex', this.isTouchDevice);
         }
-        if (this.startJoystickSizeElement) {
-            this.startJoystickSizeElement.classList.toggle('hidden', !this.isTouchDevice);
-            this.startJoystickSizeElement.classList.toggle('flex', this.isTouchDevice);
+        for (const element of [this.startJoystickSizeElement, this.pauseJoystickSizeElement]) {
+            if (!element) continue;
+            element.classList.toggle('hidden', !this.isTouchDevice);
+            element.classList.toggle('flex', this.isTouchDevice);
         }
-        for (const option of this.startJoystickScaleButtons) {
+        const scaleButtons = [...this.startJoystickScaleButtons, ...this.pauseJoystickScaleButtons];
+        for (const option of scaleButtons) {
             if (!option.element) continue;
             const active = option.scale === this.joystickScale;
             option.element.classList.toggle('bg-indigo-500', active);
             option.element.classList.toggle('text-white', active);
             option.element.classList.toggle('bg-slate-800', !active);
         }
+    }
+
+    /** @returns {{x:number,y:number,icon:string}|null} */
+    getObjectiveTarget() {
+        const nextKey = this.keys.filter(key => !key.collected).sort((a, b) => a.id - b.id)[0];
+        if (nextKey) return { x: nextKey.x, y: nextKey.y, icon: '🔑' };
+
+        const exitDoor = this.map.doors.find(door => door.isExit);
+        if (exitDoor) {
+            const [col, row] = exitDoor.tiles[0];
+            return {
+                x: col * TILE_SIZE + TILE_SIZE / 2,
+                y: row * TILE_SIZE + TILE_SIZE / 2,
+                icon: '🚪'
+            };
+        }
+        return null;
+    }
+
+    /** Marcador de borda apontando para a próxima chave ou para a saída. */
+    drawObjectivePointer() {
+        if (this.state !== 'PLAYING') return;
+
+        const target = this.getObjectiveTarget();
+        if (!target) return;
+
+        const pointer = computeEdgePointer(target, this.camera, 40);
+        if (!pointer.offscreen) return;
+
+        const screenX = pointer.x - this.camera.x;
+        const screenY = pointer.y - this.camera.y;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.translate(screenX, screenY);
+        ctx.rotate(pointer.angle);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-8, 8);
+        ctx.lineTo(-8, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(screenX, screenY);
+        ctx.translate(-Math.cos(pointer.angle) * 30, -Math.sin(pointer.angle) * 30);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 12px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${target.icon} ${Math.round(pointer.distance / TILE_SIZE)} m`, 0, -12);
+        ctx.restore();
     }
 
     /** Alterna tela cheia quando o navegador suporta (com prefixo webkit no mobile). */
@@ -430,6 +537,8 @@ class Game {
         if (this.rankingService) this.rankingService.close();
 
         if (this.touchJoystick) this.touchJoystick.reset();
+        if (this.pauseScreen) this.pauseScreen.classList.add('hidden');
+        if (this.pauseButton) this.pauseButton.innerText = '⏸';
         this.updateTouchControls();
 
         this.lastTime = performance.now();
@@ -539,6 +648,8 @@ class Game {
         this.hud.classList.add('hidden');
         this.needsRender = true;
         if (this.touchJoystick) this.touchJoystick.reset();
+        if (this.pauseScreen) this.pauseScreen.classList.add('hidden');
+        if (this.pauseButton) this.pauseButton.innerText = '⏸';
         this.updateTouchControls();
 
         // Oculta as duas telas antes de ativar apenas a correta.
@@ -832,6 +943,7 @@ class Game {
         // A camada de luz é desenhada em coordenadas de tela, depois que o
         // mundo foi restaurado, para não depender da translação da câmera.
         this.drawLightingLayer();
+        this.drawObjectivePointer();
     }
 
     drawLightingLayer() {
