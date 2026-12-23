@@ -362,7 +362,7 @@ Segurança  → patrulha, cone 75°/150 px, persegue 4 s, estado CHASE
 7. **Testes:** BFS de estado e estresse de frame.
 8. **Docs:** checklist e README antes do merge.
 
-Status v1.1.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, além do update de NPCs fora da câmera a 15 Hz e do teste de estresse de update. Buckets espaciais e cache de chunks seguem como otimizações opcionais futuras.
+Status v1.2.0: fases 1–5, 7 (BFS de estado) e 8 concluídas, update de NPCs fora da câmera a 15 Hz, teste de estresse de update, ranking consolidado com histórico/dispositivo e navegação pós-partida. Buckets espaciais e cache de chunks seguem como otimizações opcionais futuras.
 
 ## 16. Mobile e controles touch
 

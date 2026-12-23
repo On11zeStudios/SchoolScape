@@ -72,7 +72,8 @@ class RankingService {
             }
         }
         if (this.element.menuButton) this.element.menuButton.addEventListener('click', () => this.goToMainMenu());
-        if (this.element.playAgainButton) this.element.playAgainButton.addEventListener('click', () => this.playAgain());
+        if (this.element.playAgainButton)
+            this.element.playAgainButton.addEventListener('click', () => this.playAgain());
 
         const handleEscape = (event) => {
             if (event.key !== 'Escape') return;
@@ -110,13 +111,16 @@ class RankingService {
         const modal = this.element.historyModal;
         if (!modal) return;
 
-        const history = Array.isArray(playerEntry.history) && playerEntry.history.length
-            ? [...playerEntry.history].sort(compareRankingAttempts)
-            : [{
-                timeMs: playerEntry.timeMs,
-                formattedTime: formatMatchTime(playerEntry.timeMs),
-                date: playerEntry.date
-            }];
+        const history =
+            Array.isArray(playerEntry.history) && playerEntry.history.length
+                ? [...playerEntry.history].sort(compareRankingAttempts)
+                : [
+                      {
+                          timeMs: playerEntry.timeMs,
+                          formattedTime: formatMatchTime(playerEntry.timeMs),
+                          date: playerEntry.date
+                      }
+                  ];
 
         if (this.element.historyTitle) this.element.historyTitle.textContent = String(playerEntry.name);
         if (this.element.historyCount) {
@@ -128,7 +132,8 @@ class RankingService {
             while (list.firstChild) list.removeChild(list.firstChild);
             history.forEach((attempt, index) => {
                 const item = document.createElement('li');
-                item.className = 'flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-slate-950/60 px-3 py-1.5 text-sm';
+                item.className =
+                    'flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-slate-950/60 px-3 py-1.5 text-sm';
 
                 const position = document.createElement('span');
                 position.className = index === 0 ? 'text-base' : 'text-xs font-bold text-slate-500';
@@ -139,8 +144,10 @@ class RankingService {
                 time.textContent = formatMatchTime(Number(attempt.timeMs));
 
                 const device = document.createElement('span');
-                device.className = 'rounded-full border border-white/10 bg-slate-800 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-300';
-                const deviceName = typeof normalizeRankingDevice === 'function' ? normalizeRankingDevice(attempt.device) : 'Outro';
+                device.className =
+                    'rounded-full border border-white/10 bg-slate-800 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-300';
+                const deviceName =
+                    typeof normalizeRankingDevice === 'function' ? normalizeRankingDevice(attempt.device) : 'Outro';
                 const deviceIcon = typeof rankingDeviceIcon === 'function' ? rankingDeviceIcon(deviceName) : '🎮';
                 device.textContent = `${deviceIcon} ${deviceName}`;
 
@@ -321,7 +328,8 @@ class RankingService {
                     return;
                 }
                 const error = await response.json().catch(() => ({}));
-                if (this.element.error) this.element.error.textContent = error.error || 'Não foi possível salvar no servidor.';
+                if (this.element.error)
+                    this.element.error.textContent = error.error || 'Não foi possível salvar no servidor.';
                 if (this.element.submit) this.element.submit.disabled = false;
                 return;
             } catch {
@@ -389,9 +397,7 @@ class RankingService {
             const item = document.createElement('li');
             item.className = [
                 'grid grid-cols-[2.2rem_1fr_auto] items-center gap-2.5 rounded-xl border px-3 py-2 text-left',
-                index === 0
-                    ? 'border-amber-400/60 bg-amber-400/10'
-                    : 'border-white/10 bg-slate-950/60'
+                index === 0 ? 'border-amber-400/60 bg-amber-400/10' : 'border-white/10 bg-slate-950/60'
             ].join(' ');
 
             const position = document.createElement('span');
@@ -400,7 +406,8 @@ class RankingService {
 
             const name = document.createElement('button');
             name.type = 'button';
-            name.className = 'min-w-0 truncate text-left font-semibold text-indigo-300 underline-offset-2 transition hover:text-indigo-200 hover:underline';
+            name.className =
+                'min-w-0 truncate text-left font-semibold text-indigo-300 underline-offset-2 transition hover:text-indigo-200 hover:underline';
             name.textContent = String(entry.name);
             name.addEventListener('click', () => this.openHistory(entry));
 

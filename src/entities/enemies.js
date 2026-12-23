@@ -187,7 +187,8 @@ class SecurityGuard {
                     this.y += stepY;
                 }
             }
-        } else { // PATROL
+        } else {
+            // PATROL
             this.speed = this.patrolSpeed;
             const target = this.waypoints[this.currentWP];
             const targetX = target.x * 40 + 20;
@@ -220,10 +221,12 @@ class SecurityGuard {
     /** @param {{x:number,y:number,width:number,height:number}} camera */
     isNearCamera(camera) {
         const margin = this.fovDistance;
-        return this.x >= camera.x - margin &&
+        return (
+            this.x >= camera.x - margin &&
             this.x <= camera.x + camera.width + margin &&
             this.y >= camera.y - margin &&
-            this.y <= camera.y + camera.height + margin;
+            this.y <= camera.y + camera.height + margin
+        );
     }
 
     /**
@@ -244,8 +247,8 @@ class SecurityGuard {
         // Raycasting test para ver se paredes bloqueiam a visão
         const steps = 15;
         for (let i = 1; i <= steps; i++) {
-            const testX = this.x + (dx * (i / steps));
-            const testY = this.y + (dy * (i / steps));
+            const testX = this.x + dx * (i / steps);
+            const testY = this.y + dy * (i / steps);
             if (map.checkCollision(testX, testY, 2, false)) {
                 return false; // Parede bloqueia visão!
             }
@@ -294,7 +297,7 @@ class SecurityGuard {
         }
         ctx.closePath();
 
-        const beamColor = (this.state === 'CHASE') ? 'rgba(239, 68, 68, 0.45)' : 'rgba(253, 224, 71, 0.3)';
+        const beamColor = this.state === 'CHASE' ? 'rgba(239, 68, 68, 0.45)' : 'rgba(253, 224, 71, 0.3)';
         ctx.fillStyle = beamColor;
         ctx.fill();
 
@@ -324,7 +327,7 @@ class SecurityGuard {
         ctx.beginPath();
         ctx.arc(0, 0, 15, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = (this.state === 'CHASE') ? '#ef4444' : '#4338ca';
+        ctx.strokeStyle = this.state === 'CHASE' ? '#ef4444' : '#4338ca';
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
@@ -393,12 +396,14 @@ class ProfessorEnemy {
         this.canSeePlayer = false;
 
         /** @type {{minX:number,minY:number,maxX:number,maxY:number}|null} */
-        this.bounds = sector ? {
-            minX: sector.x * 40,
-            minY: sector.y * 40,
-            maxX: (sector.x + sector.w) * 40,
-            maxY: (sector.y + sector.h) * 40
-        } : null;
+        this.bounds = sector
+            ? {
+                  minX: sector.x * 40,
+                  minY: sector.y * 40,
+                  maxX: (sector.x + sector.w) * 40,
+                  maxY: (sector.y + sector.h) * 40
+              }
+            : null;
     }
 
     /**
@@ -462,10 +467,14 @@ class ProfessorEnemy {
      * @param {number} dt
      */
     moveToward(targetX, targetY, map, dt) {
-        const clampX = (value) => this.bounds ?
-            Math.max(this.bounds.minX + this.radius, Math.min(value, this.bounds.maxX - this.radius)) : value;
-        const clampY = (value) => this.bounds ?
-            Math.max(this.bounds.minY + this.radius, Math.min(value, this.bounds.maxY - this.radius)) : value;
+        const clampX = (value) =>
+            this.bounds
+                ? Math.max(this.bounds.minX + this.radius, Math.min(value, this.bounds.maxX - this.radius))
+                : value;
+        const clampY = (value) =>
+            this.bounds
+                ? Math.max(this.bounds.minY + this.radius, Math.min(value, this.bounds.maxY - this.radius))
+                : value;
 
         const dx = targetX - this.x;
         const dy = targetY - this.y;
@@ -490,16 +499,17 @@ class ProfessorEnemy {
     /** @param {number} x @param {number} y @returns {boolean} */
     isInsideSector(x, y) {
         if (!this.bounds) return true;
-        return x >= this.bounds.minX && x <= this.bounds.maxX &&
-            y >= this.bounds.minY && y <= this.bounds.maxY;
+        return x >= this.bounds.minX && x <= this.bounds.maxX && y >= this.bounds.minY && y <= this.bounds.maxY;
     }
 
     /** @param {{x:number,y:number,width:number,height:number}} camera */
     isNearCamera(camera) {
-        return this.x >= camera.x - this.fovDistance &&
+        return (
+            this.x >= camera.x - this.fovDistance &&
             this.x <= camera.x + camera.width + this.fovDistance &&
             this.y >= camera.y - this.fovDistance &&
-            this.y <= camera.y + camera.height + this.fovDistance;
+            this.y <= camera.y + camera.height + this.fovDistance
+        );
     }
 
     /**
@@ -518,8 +528,8 @@ class ProfessorEnemy {
 
         const steps = 18;
         for (let i = 1; i <= steps; i++) {
-            const testX = this.x + (dx * (i / steps));
-            const testY = this.y + (dy * (i / steps));
+            const testX = this.x + dx * (i / steps);
+            const testY = this.y + dy * (i / steps);
             if (map.checkCollision(testX, testY, 2, false)) return false;
         }
         return true;

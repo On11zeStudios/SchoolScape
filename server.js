@@ -133,7 +133,10 @@ function topEntries(entries, size = TOP_SIZE) {
  * @returns {string}
  */
 function normalizePlayerName(name) {
-    return String(name || '').normalize('NFC').trim().toLocaleLowerCase('pt-BR');
+    return String(name || '')
+        .normalize('NFC')
+        .trim()
+        .toLocaleLowerCase('pt-BR');
 }
 
 /**
@@ -327,7 +330,10 @@ class RankingStore {
     enqueue(task) {
         const run = this.queue.then(task, task);
         // A fila nunca fica rejeitada: o erro é propagado ao chamador.
-        this.queue = run.then(() => undefined, () => undefined);
+        this.queue = run.then(
+            () => undefined,
+            () => undefined
+        );
         return run;
     }
 
@@ -372,16 +378,14 @@ class RankingStore {
 
 const SECURITY_HEADERS = {
     // Tailwind CSS via CDN compila utilitários em runtime, exigindo eval/inline.
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; img-src 'self' data:; connect-src 'self'",
+    'Content-Security-Policy':
+        "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; img-src 'self' data:; connect-src 'self'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
 };
 
 // Apenas o entrypoint e os estáticos de src/ são expostos pelo servidor.
-const STATIC_ALLOWLIST = [
-    path.join(ROOT, 'index.html'),
-    path.join(ROOT, 'src')
-];
+const STATIC_ALLOWLIST = [path.join(ROOT, 'index.html'), path.join(ROOT, 'src')];
 
 /**
  * @param {string} target
@@ -492,7 +496,10 @@ function createServer(options = {}) {
                 }
 
                 if (method === 'POST') {
-                    const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+                    const contentType = String(req.headers['content-type'] || '')
+                        .split(';')[0]
+                        .trim()
+                        .toLowerCase();
                     if (contentType !== 'application/json') {
                         sendJson(res, 415, { error: 'Content-Type deve ser application/json.' });
                         return;
@@ -518,7 +525,10 @@ function createServer(options = {}) {
                         return;
                     }
 
-                    const device = normalizeDeviceType(payload && payload.device, String(req.headers['user-agent'] || ''));
+                    const device = normalizeDeviceType(
+                        payload && payload.device,
+                        String(req.headers['user-agent'] || '')
+                    );
                     const result = await store.add(nameCheck.name, timeCheck.timeMs, device);
                     sendJson(res, 201, result);
                     return;

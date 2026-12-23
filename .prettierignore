@@ -1,0 +1,9 @@
+node_modules/
+package-lock.json
+data/
+docs/
+README.md
+LICENSE
+.nojekyll
+.gitignore
+*.svg

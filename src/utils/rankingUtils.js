@@ -37,10 +37,8 @@ function rankingDeviceIcon(device) {
  * @returns {'PC'|'Celular'|'Tablet'|'Outro'}
  */
 function detectDeviceType(environment = {}) {
-    const navigatorObject = environment.navigator ||
-        (typeof navigator !== 'undefined' ? navigator : null);
-    const windowObject = environment.window ||
-        (typeof window !== 'undefined' ? window : null);
+    const navigatorObject = environment.navigator || (typeof navigator !== 'undefined' ? navigator : null);
+    const windowObject = environment.window || (typeof window !== 'undefined' ? window : null);
     if (!navigatorObject && !windowObject) return 'Outro';
 
     const userAgent = String(navigatorObject?.userAgent || '');
@@ -133,7 +131,11 @@ function sanitizePlayerName(raw) {
 function validatePlayerName(raw) {
     const name = sanitizePlayerName(raw);
     if (name.length < RANKING_NAME_MIN_LENGTH || name.length > RANKING_NAME_MAX_LENGTH) {
-        return { ok: false, name, error: `O nome deve ter entre ${RANKING_NAME_MIN_LENGTH} e ${RANKING_NAME_MAX_LENGTH} caracteres.` };
+        return {
+            ok: false,
+            name,
+            error: `O nome deve ter entre ${RANKING_NAME_MIN_LENGTH} e ${RANKING_NAME_MAX_LENGTH} caracteres.`
+        };
     }
     if (/\p{C}/u.test(name)) {
         return { ok: false, name, error: 'O nome contém caracteres inválidos.' };
@@ -164,7 +166,10 @@ function compareRankingEntries(a, b) {
  * @returns {string}
  */
 function normalizeRankingName(name) {
-    return String(name || '').normalize('NFC').trim().toLocaleLowerCase('pt-BR');
+    return String(name || '')
+        .normalize('NFC')
+        .trim()
+        .toLocaleLowerCase('pt-BR');
 }
 
 /**

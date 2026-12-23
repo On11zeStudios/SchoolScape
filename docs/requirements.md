@@ -302,7 +302,7 @@ Total: **15 alunos, 7 professores e 5 seguranças = 27 NPCs**, com pelo menos um
 7. Testes de integridade e alcançabilidade passando para o mapa novo.
 8. Documentação e checklist atualizados antes da implementação.
 
-### 10.10 Status v1.1.0
+### 10.10 Status v1.2.0
 
 Implementado:
 

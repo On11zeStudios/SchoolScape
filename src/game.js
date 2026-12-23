@@ -14,10 +14,7 @@ const TOTAL_KEYS = SCHOOL_LEVEL.keys.length;
 const EXIT_DOOR_ID = 105;
 
 // Códigos físicos de tecla: independem do layout do teclado.
-const MOVEMENT_CODES = new Set([
-    'KeyW', 'KeyA', 'KeyS', 'KeyD',
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
-]);
+const MOVEMENT_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 // Mantém 90% da posição da câmera por frame a 60 FPS, independentemente do FPS.
 const CAMERA_RETENTION_PER_SECOND = Math.pow(0.9, 60);
@@ -58,15 +55,16 @@ class Game {
         this.isTouchDevice = this.detectTouchDevice();
         this.isPortraitBlocked = false;
         this.joystickScale = typeof loadJoystickScale === 'function' ? loadJoystickScale() : 1;
-        this.touchJoystick = typeof TouchJoystick !== 'undefined'
-            ? new TouchJoystick({
-                zoneElement: document.getElementById('touch-joystick-zone'),
-                baseElement: document.getElementById('touch-joystick'),
-                knobElement: document.getElementById('touch-joystick-knob'),
-                containerElement: this.container,
-                scale: this.joystickScale
-            })
-            : null;
+        this.touchJoystick =
+            typeof TouchJoystick !== 'undefined'
+                ? new TouchJoystick({
+                      zoneElement: document.getElementById('touch-joystick-zone'),
+                      baseElement: document.getElementById('touch-joystick'),
+                      knobElement: document.getElementById('touch-joystick-knob'),
+                      containerElement: this.container,
+                      scale: this.joystickScale
+                  })
+                : null;
 
         this.resetRun();
         this.handleViewportChange();
@@ -123,9 +121,10 @@ class Game {
             return;
         }
 
-        const rect = this.container && typeof this.container.getBoundingClientRect === 'function'
-            ? this.container.getBoundingClientRect()
-            : { width: 0, height: 0 };
+        const rect =
+            this.container && typeof this.container.getBoundingClientRect === 'function'
+                ? this.container.getBoundingClientRect()
+                : { width: 0, height: 0 };
         const width = rect.width || (typeof window !== 'undefined' && window.innerWidth) || DESIGN_WIDTH;
         const height = rect.height || (typeof window !== 'undefined' && window.innerHeight) || DESIGN_HEIGHT;
 
@@ -193,10 +192,12 @@ class Game {
         this.victoryScreen = document.getElementById('victory-screen');
         this.hud = document.getElementById('hud');
         this.keyCountElement = document.getElementById('hud-key-count');
-        this.keySlotElements = SCHOOL_LEVEL.keys.map(key => ({
-            id: key.id,
-            element: document.getElementById('hud-key-slot-' + key.id)
-        })).filter(entry => entry.element);
+        this.keySlotElements = SCHOOL_LEVEL.keys
+            .map((key) => ({
+                id: key.id,
+                element: document.getElementById('hud-key-slot-' + key.id)
+            }))
+            .filter((entry) => entry.element);
         this.shrinkStatusElement = document.getElementById('hud-shrink-status');
         this.shrinkBarElement = document.getElementById('hud-shrink-bar');
         this.gameTimeElement = document.getElementById('hud-game-time');
@@ -296,7 +297,9 @@ class Game {
 
         if (this.fullscreenButton) {
             const root = document.documentElement;
-            const canFullscreen = Boolean(root && (root.requestFullscreen || /** @type {any} */ (root).webkitRequestFullscreen));
+            const canFullscreen = Boolean(
+                root && (root.requestFullscreen || /** @type {any} */ (root).webkitRequestFullscreen)
+            );
             if (!canFullscreen) this.fullscreenButton.classList.add('hidden');
             this.fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
         }
@@ -385,10 +388,10 @@ class Game {
 
     /** @returns {{x:number,y:number,icon:string}|null} */
     getObjectiveTarget() {
-        const nextKey = this.keys.filter(key => !key.collected).sort((a, b) => a.id - b.id)[0];
+        const nextKey = this.keys.filter((key) => !key.collected).sort((a, b) => a.id - b.id)[0];
         if (nextKey) return { x: nextKey.x, y: nextKey.y, icon: '🔑' };
 
-        const exitDoor = this.map.doors.find(door => door.isExit);
+        const exitDoor = this.map.doors.find((door) => door.isExit);
         if (exitDoor) {
             const [col, row] = exitDoor.tiles[0];
             return {
@@ -546,16 +549,12 @@ class Game {
 
     /** @returns {KeyItem[]} */
     createKeys() {
-        return SCHOOL_LEVEL.keys.map(key =>
-            new KeyItem(key.id, key.tileX, key.tileY, key.color)
-        );
+        return SCHOOL_LEVEL.keys.map((key) => new KeyItem(key.id, key.tileX, key.tileY, key.color));
     }
 
     /** @returns {FruitItem[]} */
     createFruits() {
-        return SCHOOL_LEVEL.fruits.map(fruit =>
-            new FruitItem(fruit.tileX, fruit.tileY)
-        );
+        return SCHOOL_LEVEL.fruits.map((fruit) => new FruitItem(fruit.tileX, fruit.tileY));
     }
 
     /** Cria os 27 NPCs a partir do descritor do nível. */
@@ -576,12 +575,12 @@ class Game {
      * @returns {typeof SCHOOL_LEVEL.keys[number]|undefined}
      */
     keyDefinition(keyId) {
-        return SCHOOL_LEVEL.keys.find(key => key.id === keyId);
+        return SCHOOL_LEVEL.keys.find((key) => key.id === keyId);
     }
 
     /** @param {number} doorId @param {number} [margin] */
     isNearDoor(doorId, margin = 56) {
-        const door = this.map.doors.find(item => item.id === doorId);
+        const door = this.map.doors.find((item) => item.id === doorId);
         if (!door) return false;
         return door.tiles.some(([col, row]) => {
             const x = col * TILE_SIZE + TILE_SIZE / 2;
@@ -595,7 +594,7 @@ class Game {
         if (this.player.keyCount < TOTAL_KEYS || this.map.isExitUnlocked()) return;
         this.map.unlockDoor(EXIT_DOOR_ID);
         this.audio.playDoorUnlockSound();
-        const door = this.map.doors.find(item => item.id === EXIT_DOOR_ID);
+        const door = this.map.doors.find((item) => item.id === EXIT_DOOR_ID);
         if (door) {
             for (const [col, row] of door.tiles) {
                 this.particleSystem.addPickupBurst(
@@ -671,8 +670,12 @@ class Game {
             this.audio.playVictorySound();
 
             const safeTime = Math.max(0, this.gameTime);
-            const mins = Math.floor(safeTime / 60).toString().padStart(2, '0');
-            const secs = Math.floor(safeTime % 60).toString().padStart(2, '0');
+            const mins = Math.floor(safeTime / 60)
+                .toString()
+                .padStart(2, '0');
+            const secs = Math.floor(safeTime % 60)
+                .toString()
+                .padStart(2, '0');
             this.finalTimeElement.innerText = `${mins}:${secs}`;
 
             this.victoryScreen.classList.remove('hidden');
@@ -690,9 +693,8 @@ class Game {
 
         this.gameTime += dt;
 
-        const joystickVector = this.touchJoystick && this.touchJoystick.enabled
-            ? this.touchJoystick.vector
-            : { x: 0, y: 0 };
+        const joystickVector =
+            this.touchJoystick && this.touchJoystick.enabled ? this.touchJoystick.vector : { x: 0, y: 0 };
         this.input.x = joystickVector.x;
         this.input.y = joystickVector.y;
 
@@ -706,7 +708,7 @@ class Game {
         this.camera.x = Math.max(0, Math.min(this.camera.x, this.map.width - this.camera.width));
         this.camera.y = Math.max(0, Math.min(this.camera.y, this.map.height - this.camera.height));
 
-        this.keys.forEach(k => {
+        this.keys.forEach((k) => {
             k.update(dt);
             if (!k.collected && circlesOverlap(this.player.x, this.player.y, this.player.radius, k.x, k.y, k.radius)) {
                 k.collected = true;
@@ -773,9 +775,12 @@ class Game {
             }
         }
 
-        this.fruits.forEach(fruit => {
+        this.fruits.forEach((fruit) => {
             fruit.update(dt);
-            if (!fruit.collected && circlesOverlap(this.player.x, this.player.y, this.player.radius, fruit.x, fruit.y, fruit.radius)) {
+            if (
+                !fruit.collected &&
+                circlesOverlap(this.player.x, this.player.y, this.player.radius, fruit.x, fruit.y, fruit.radius)
+            ) {
                 fruit.collected = true;
                 fruit.respawnTimer = fruit.respawnDelay;
                 this.player.eatFruit();
@@ -791,8 +796,7 @@ class Game {
             offscreenDt = this.npcTickAccumulator;
             this.npcTickAccumulator %= NPC_OFFSCREEN_TICK;
         }
-        const stepFor = (entity, margin) =>
-            this.isInCameraView(entity.x, entity.y, margin) ? dt : offscreenDt;
+        const stepFor = (entity, margin) => (this.isInCameraView(entity.x, entity.y, margin) ? dt : offscreenDt);
 
         for (const s of this.students) {
             const step = stepFor(s, 60);
@@ -867,8 +871,12 @@ class Game {
         }
 
         const safeTime = Math.max(0, this.gameTime);
-        const mins = Math.floor(safeTime / 60).toString().padStart(2, '0');
-        const secs = Math.floor(safeTime % 60).toString().padStart(2, '0');
+        const mins = Math.floor(safeTime / 60)
+            .toString()
+            .padStart(2, '0');
+        const secs = Math.floor(safeTime % 60)
+            .toString()
+            .padStart(2, '0');
         const timeText = `${mins}:${secs}`;
         if (this.hudCache.timeText !== timeText) {
             this.gameTimeElement.innerText = timeText;
@@ -902,10 +910,12 @@ class Game {
      * @param {number} margin
      */
     isInCameraView(x, y, margin = 0) {
-        return x >= this.camera.x - margin &&
+        return (
+            x >= this.camera.x - margin &&
             x <= this.camera.x + this.camera.width + margin &&
             y >= this.camera.y - margin &&
-            y <= this.camera.y + this.camera.height + margin;
+            y <= this.camera.y + this.camera.height + margin
+        );
     }
 
     render() {
@@ -916,33 +926,33 @@ class Game {
 
         this.map.draw(this.ctx, this.camera);
 
-        this.keys.forEach(k => {
+        this.keys.forEach((k) => {
             if (this.isInCameraView(k.x, k.y, 30)) k.draw(this.ctx);
         });
-        this.fruits.forEach(f => {
+        this.fruits.forEach((f) => {
             if (this.isInCameraView(f.x, f.y, 30)) f.draw(this.ctx);
         });
 
         // Culling antes do raycast do cone: guardas fora da câmera não pagam
         // o custo de traçar dezenas de raios por frame.
-        this.guards.forEach(g => {
+        this.guards.forEach((g) => {
             if (this.isInCameraView(g.x, g.y, g.fovDistance)) {
                 g.drawFlashlightCone(this.ctx, this.map);
             }
         });
-        this.professors.forEach(p => {
+        this.professors.forEach((p) => {
             if (this.isInCameraView(p.x, p.y, p.fovDistance)) {
                 p.drawFlashlightCone(this.ctx, this.map);
             }
         });
 
-        this.students.forEach(s => {
+        this.students.forEach((s) => {
             if (this.isInCameraView(s.x, s.y, 40)) s.draw(this.ctx);
         });
-        this.professors.forEach(p => {
+        this.professors.forEach((p) => {
             if (this.isInCameraView(p.x, p.y, 40)) p.draw(this.ctx);
         });
-        this.guards.forEach(g => {
+        this.guards.forEach((g) => {
             if (this.isInCameraView(g.x, g.y, 40)) g.draw(this.ctx);
         });
 
