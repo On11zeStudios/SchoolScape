@@ -190,9 +190,10 @@ class TouchJoystick {
 
     /** @returns {{left:number,top:number,right:number,bottom:number}} */
     getBounds() {
-        const rect = this.zoneElement && typeof this.zoneElement.getBoundingClientRect === 'function'
-            ? this.zoneElement.getBoundingClientRect()
-            : { left: 0, top: 0, width: 0, height: 0 };
+        const rect =
+            this.zoneElement && typeof this.zoneElement.getBoundingClientRect === 'function'
+                ? this.zoneElement.getBoundingClientRect()
+                : { left: 0, top: 0, width: 0, height: 0 };
         return {
             left: rect.left,
             top: rect.top,
@@ -243,9 +244,10 @@ class TouchJoystick {
      */
     setBasePosition(clientX, clientY) {
         if (!this.baseElement) return;
-        const container = this.containerElement && typeof this.containerElement.getBoundingClientRect === 'function'
-            ? this.containerElement.getBoundingClientRect()
-            : { left: 0, top: 0 };
+        const container =
+            this.containerElement && typeof this.containerElement.getBoundingClientRect === 'function'
+                ? this.containerElement.getBoundingClientRect()
+                : { left: 0, top: 0 };
         const x = clientX - container.left;
         const y = clientY - container.top;
         this.baseElement.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;

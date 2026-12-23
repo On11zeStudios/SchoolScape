@@ -1,19 +1,38 @@
 {
-  "name": "school-escape",
-  "version": "1.2.0",
-  "private": true,
-  "description": "Jogo 2D de escape escolar em HTML5 Canvas e JavaScript vanilla.",
-  "engines": {
-    "node": ">=20.0.0"
-  },
-  "scripts": {
-    "start": "node server.js",
-    "lint": "node scripts/lint.js",
-    "typecheck": "tsc --noEmit --allowJs --checkJs",
-    "test": "vitest run"
-  },
-  "devDependencies": {
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  }
+    "name": "school-escape",
+    "version": "1.2.0",
+    "private": true,
+    "description": "Jogo 2D de escape escolar em HTML5 Canvas e JavaScript vanilla.",
+    "license": "MIT",
+    "author": "Davi Ferreira",
+    "repository": "https://github.com/On11zeStudios/SchoolScape.git",
+    "homepage": "https://schoolscape-production.up.railway.app",
+    "bugs": {
+        "url": "https://github.com/On11zeStudios/SchoolScape/issues"
+    },
+    "keywords": [
+        "game",
+        "canvas-2d",
+        "javascript",
+        "vitest",
+        "mobile-first",
+        "schoolscape",
+        "on11zestudios"
+    ],
+    "engines": {
+        "node": ">=20.0.0"
+    },
+    "scripts": {
+        "start": "node server.js",
+        "lint": "node scripts/lint.js",
+        "typecheck": "tsc --noEmit --allowJs --checkJs",
+        "test": "vitest run",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "devDependencies": {
+        "prettier": "^3.10.3",
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2"
+    }
 }

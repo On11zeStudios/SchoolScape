@@ -10,7 +10,7 @@ class Player {
     constructor(x, y) {
         this.x = x;
         this.y = y;
-        
+
         // Tamanhos
         this.normalRadius = 14;
         this.smallRadius = 7;
@@ -30,13 +30,14 @@ class Player {
         this.angle = 0; // Radianos
         this.animTimer = 0;
         this.isMoving = false;
-        
+
         // Inventário de chaves: um slot por chave declarada no nível.
         /** @type {Record<number, boolean>} */
         this.keys = {};
-        const keyDefs = (typeof SCHOOL_LEVEL !== 'undefined' && SCHOOL_LEVEL.keys) ? SCHOOL_LEVEL.keys : [
-            { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }
-        ];
+        const keyDefs =
+            typeof SCHOOL_LEVEL !== 'undefined' && SCHOOL_LEVEL.keys
+                ? SCHOOL_LEVEL.keys
+                : [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }];
         for (const key of keyDefs) this.keys[key.id] = false;
         this.keyCount = 0;
     }
@@ -85,7 +86,7 @@ class Player {
             if (input.right) dx += 1;
         }
 
-        this.isMoving = (dx !== 0 || dy !== 0);
+        this.isMoving = dx !== 0 || dy !== 0;
 
         if (this.isMoving) {
             // Teclado diagonal chega a √2; o analógico já vem normalizado (≤ 1).

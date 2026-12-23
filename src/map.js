@@ -32,7 +32,7 @@ class SchoolMap {
     constructor(level = SCHOOL_LEVEL) {
         this.level = level;
         this.tileSize = level.tileSize;
-        this.grid = level.grid.map(row => row.slice());
+        this.grid = level.grid.map((row) => row.slice());
         this.rows = this.grid.length;
         this.cols = this.grid[0].length;
         this.width = this.cols * this.tileSize;
@@ -70,7 +70,7 @@ class SchoolMap {
      * @returns {typeof LEVEL_DOORS[number]|undefined}
      */
     doorForTile(tile) {
-        return this.doors.find(door => door.id === tile);
+        return this.doors.find((door) => door.id === tile);
     }
 
     /**
@@ -79,7 +79,7 @@ class SchoolMap {
      * @returns {GrateData|undefined}
      */
     grateAt(col, row) {
-        return this.grates.find(grate => grate.tiles.some(([gc, gr]) => gc === col && gr === row));
+        return this.grates.find((grate) => grate.tiles.some(([gc, gr]) => gc === col && gr === row));
     }
 
     /** @param {number} doorId @returns {boolean} */
@@ -87,7 +87,7 @@ class SchoolMap {
         if (!(doorId in this.unlockedDoors)) return false;
         this.unlockedDoors[doorId] = true;
 
-        const door = this.doors.find(item => item.id === doorId);
+        const door = this.doors.find((item) => item.id === doorId);
         if (door && !door.isExit) {
             for (const [col, row] of door.tiles) {
                 if (this.grid[row][col] === doorId) this.grid[row][col] = TILE.CORRIDOR;
@@ -202,7 +202,9 @@ class SchoolMap {
                     if (!isSmall) return { col, row, tile };
                     const grate = this.grateAt(col, row);
                     if (grate) {
-                        const allowed = originX !== undefined && originY !== undefined &&
+                        const allowed =
+                            originX !== undefined &&
+                            originY !== undefined &&
                             this.canPassGrate(grate, originX, originY);
                         if (!allowed) return { col, row, tile };
                     }
@@ -241,11 +243,24 @@ class SchoolMap {
             }
 
             if (room.theme === 'classroom' || room.theme === 'teachers') {
-                decors.push({ type: 'blackboard', x: px + 20, y: py + 6, w: Math.min(180, pw - 40), h: 12, text: room.name });
+                decors.push({
+                    type: 'blackboard',
+                    x: px + 20,
+                    y: py + 6,
+                    w: Math.min(180, pw - 40),
+                    h: 12,
+                    text: room.name
+                });
                 for (let row = 2; row < h - 2; row += 2) {
                     for (let col = 1; col < w - 1; col += 2) {
                         if (col === 2 && row === 2) continue;
-                        decors.push({ type: 'desk', x: px + col * this.tileSize + 6, y: py + row * this.tileSize + 6, w: 28, h: 24 });
+                        decors.push({
+                            type: 'desk',
+                            x: px + col * this.tileSize + 6,
+                            y: py + row * this.tileSize + 6,
+                            w: 28,
+                            h: 24
+                        });
                     }
                 }
             }
@@ -279,7 +294,13 @@ class SchoolMap {
             if (room.theme === 'cafeteria') {
                 for (let row = 2; row < h - 1; row += 3) {
                     for (let col = 1; col < w - 1; col += 3) {
-                        decors.push({ type: 'table', x: px + col * this.tileSize + 4, y: py + row * this.tileSize + 4, w: 32, h: 32 });
+                        decors.push({
+                            type: 'table',
+                            x: px + col * this.tileSize + 4,
+                            y: py + row * this.tileSize + 4,
+                            w: 32,
+                            h: 32
+                        });
                     }
                 }
             }
@@ -325,8 +346,12 @@ class SchoolMap {
         }
 
         for (const dec of this.decorations) {
-            if (dec.x + dec.w >= camera.x && dec.x <= camera.x + camera.width &&
-                dec.y + dec.h >= camera.y && dec.y <= camera.y + camera.height) {
+            if (
+                dec.x + dec.w >= camera.x &&
+                dec.x <= camera.x + camera.width &&
+                dec.y + dec.h >= camera.y &&
+                dec.y <= camera.y + camera.height
+            ) {
                 this.drawDecoration(ctx, dec);
             }
         }
@@ -359,9 +384,12 @@ class SchoolMap {
             ctx.lineWidth = 2;
             ctx.strokeRect(x + 4, y + 4, size - 8, size - 8);
             ctx.beginPath();
-            ctx.moveTo(x + 8, y + 14); ctx.lineTo(x + 32, y + 14);
-            ctx.moveTo(x + 8, y + 20); ctx.lineTo(x + 32, y + 20);
-            ctx.moveTo(x + 8, y + 26); ctx.lineTo(x + 32, y + 26);
+            ctx.moveTo(x + 8, y + 14);
+            ctx.lineTo(x + 32, y + 14);
+            ctx.moveTo(x + 8, y + 20);
+            ctx.lineTo(x + 32, y + 20);
+            ctx.moveTo(x + 8, y + 26);
+            ctx.lineTo(x + 32, y + 26);
             ctx.stroke();
             ctx.lineWidth = 1;
             return;
@@ -404,9 +432,9 @@ class SchoolMap {
 
         if (tile >= 101 && tile <= 105) {
             const door = this.doorForTile(tile);
-            const key = door ? this.keys.find(item => item.id === door.keyId) : undefined;
+            const key = door ? this.keys.find((item) => item.id === door.keyId) : undefined;
             const unlocked = this.unlockedDoors[tile];
-            ctx.fillStyle = unlocked ? style?.fill || '#1e293b' : (key ? key.color : '#ef4444');
+            ctx.fillStyle = unlocked ? style?.fill || '#1e293b' : key ? key.color : '#ef4444';
             ctx.fillRect(x + 3, y + 3, size - 6, size - 6);
             ctx.fillStyle = '#f8fafc';
             ctx.font = 'bold 14px Outfit';

@@ -18,7 +18,7 @@ function circleIntersectsTile(x, y, radius, tileX, tileY, tileSize) {
     const closestY = Math.max(tileY, Math.min(y, tileY + tileSize));
     const distanceX = x - closestX;
     const distanceY = y - closestY;
-    return (distanceX * distanceX + distanceY * distanceY) < (radius * radius);
+    return distanceX * distanceX + distanceY * distanceY < radius * radius;
 }
 
 /**
@@ -34,7 +34,7 @@ function circlesOverlap(ax, ay, ar, bx, by, br) {
     const dx = ax - bx;
     const dy = ay - by;
     const reach = ar + br;
-    return (dx * dx + dy * dy) < (reach * reach);
+    return dx * dx + dy * dy < reach * reach;
 }
 
 /**
@@ -50,8 +50,11 @@ function computeEdgePointer(target, camera, margin = 32) {
     const deltaX = target.x - centerX;
     const deltaY = target.y - centerY;
     const distance = Math.hypot(deltaX, deltaY);
-    const offscreen = target.x < camera.x || target.x > camera.x + camera.width ||
-        target.y < camera.y || target.y > camera.y + camera.height;
+    const offscreen =
+        target.x < camera.x ||
+        target.x > camera.x + camera.width ||
+        target.y < camera.y ||
+        target.y > camera.y + camera.height;
 
     if (distance === 0) {
         return { x: centerX, y: centerY, angle: 0, offscreen, distance: 0 };

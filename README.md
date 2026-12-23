@@ -1,5 +1,10 @@
 # 🎮 School Escape
 
+[![CI](https://img.shields.io/github/actions/workflow/status/On11zeStudios/SchoolScape/ci.yml?branch=main&label=CI)](https://github.com/On11zeStudios/SchoolScape/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-88%20passing-brightgreen.svg)](tests)
+
 **▶️ Jogar Online (Ranking Global via Railway):** https://schoolscape-production.up.railway.app
 
 **🕹️ Versão Estática (GitHub Pages — Ranking Local):** https://on11zestudios.github.io/SchoolScape/
@@ -18,6 +23,18 @@ O objetivo é **coletar as 5 chaves**, destravar as portas em cadeia e alcançar
 - **Iluminação:** o jogador carrega uma área de visão; o restante do mapa permanece escurecido.
 - **Mobile (touch):** em celulares/tablets, um overlay pede para girar para a horizontal (landscape) e um joystick virtual analógico aparece no canto inferior esquerdo durante a partida. O jogo pausa enquanto a tela estiver em retrato.
 - **Ranking (v1.2.0):** ao vencer, o modal exibe o tempo em `MM:SS.mmm`, permite salvar o nome e mostra o Top 10. Com o servidor Node rodando, o ranking é gravado em `data/ranking.json`; em hospedagem estática ou `file://`, cai automaticamente para `localStorage` e permite exportar `ranking.json`.
+
+## 📸 Screenshots / Demonstração
+
+| Desktop | Mobile (landscape) |
+|---|---|
+| ![Tela do jogo no desktop](docs/screenshots/desktop.png) | ![Tela do jogo no mobile em landscape](docs/screenshots/mobile.png) |
+
+**Gameplay em GIF**
+
+| Desktop | Mobile |
+|---|---|
+| ![Gameplay no desktop: exploração, coleta de chaves e HUD](docs/screenshots/gameplay.gif) | ![Gameplay no mobile: joystick virtual e controles touch](docs/screenshots/gameplay-mobile.gif) |
 
 ## 🕹️ Controles
 
@@ -164,6 +181,19 @@ npm test
 - `npm test`: roda os testes Vitest de integridade do mapa 64 × 48, waypoints dos 27 NPCs, professor, grades unidirecionais, alcançabilidade BFS de estado `(tile, chaves, pequeno)`, ranking (validação, ordenação, API e escrita concorrente) e estresse de update com 27 NPCs.
 
 A documentação detalhada fica em [`docs/requirements.md`](docs/requirements.md), [`docs/architecture.md`](docs/architecture.md) e [`docs/checklist.md`](docs/checklist.md).
+
+## 🗺️ Roadmap
+
+- [x] Escola completa 64 × 48, 5 chaves e 27 NPCs.
+- [x] Suporte mobile touch, joystick ajustável e tela cheia.
+- [x] Ranking consolidado por jogador com histórico e dispositivo.
+- [ ] Testes E2E de navegador com Playwright.
+- [ ] Dividir `src/game.js` em sistemas/cenas menores.
+- [ ] Tailwind compilado no build (remover `unsafe-eval` da CSP).
+
+## 📄 Licença
+
+Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE).
 
 ## 👨‍💻 Autor
 
