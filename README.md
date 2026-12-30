@@ -3,7 +3,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/On11zeStudios/SchoolScape/ci.yml?branch=main&label=CI)](https://github.com/On11zeStudios/SchoolScape/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-88%20passing-brightgreen.svg)](tests)
+[![Tests](https://img.shields.io/badge/tests-106%20passing-brightgreen.svg)](tests)
 
 **▶️ Jogar Online (Ranking Global via Railway):** https://schoolscape-production.up.railway.app
 
@@ -22,6 +22,7 @@ O objetivo é **coletar as 5 chaves**, destravar as portas em cadeia e alcançar
 - **Inimigos:** alunos patrulham waypoints; professores pausam nos waypoints e enxergam em um cone de 120°/200 px dentro do próprio setor; seguranças perseguem o jogador no cone de visão. Paredes bloqueiam a visão.
 - **Iluminação:** o jogador carrega uma área de visão; o restante do mapa permanece escurecido.
 - **Mobile (touch):** em celulares/tablets, um overlay pede para girar para a horizontal (landscape) e um joystick virtual analógico aparece no canto inferior esquerdo durante a partida. O jogo pausa enquanto a tela estiver em retrato.
+- **Intro 2D:** na abertura, o vídeo da On11zeStudios toca em tela cheia com botão “Pular intro” e atalhos Esc/Space/Enter; após assistir uma vez, não repete na mesma sessão (use `?intro=1` para rever).
 - **Ranking (v1.2.0):** ao vencer, o modal exibe o tempo em `MM:SS.mmm`, permite salvar o nome e mostra o Top 10. Com o servidor Node rodando, o ranking é gravado em `data/ranking.json`; em hospedagem estática ou `file://`, cai automaticamente para `localStorage` e permite exportar `ranking.json`.
 
 ## 📸 Screenshots / Demonstração

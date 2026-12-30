@@ -639,6 +639,35 @@
             </div>
         </div>
 
+        <div
+            id="intro-overlay"
+            class="fixed inset-0 z-[100] hidden flex h-[100dvh] w-screen items-center justify-center bg-black opacity-100 transition-opacity duration-[400ms]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Intro On11zeStudios"
+        >
+            <video
+                id="intro-video"
+                src="./src/assets/on11ze-intro-2d.mp4"
+                class="h-full w-full bg-black object-contain"
+                muted
+                playsinline
+                webkit-playsinline
+                preload="auto"
+                disablepictureinpicture
+                aria-hidden="true"
+            ></video>
+            <button
+                id="intro-skip-btn"
+                type="button"
+                aria-label="Pular intro"
+                class="absolute z-10 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-slate-900/70 px-5 py-3 font-heading text-sm font-bold uppercase tracking-wide text-white backdrop-blur transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                style="bottom: calc(1rem + env(safe-area-inset-bottom)); right: calc(1rem + env(safe-area-inset-right))"
+            >
+                Pular intro
+            </button>
+        </div>
+
         <script src="./src/data/levelData.js"></script>
         <script src="./src/utils/collision.js"></script>
         <script src="./src/utils/touchControls.js"></script>
@@ -650,6 +679,7 @@
         <script src="./src/entities/items.js"></script>
         <script src="./src/entities/enemies.js"></script>
         <script src="./src/game.js"></script>
+        <script src="./src/services/introService.js"></script>
         <script src="./src/main.js"></script>
     </body>
 </html>
