@@ -150,18 +150,22 @@ function createFakeStorage(initial = {}) {
 
 function loadIntroService() {
     const windowObj = createFakeWindow();
+    const logs = [];
     const sandbox = {
         window: windowObj,
         globalThis: windowObj,
-        document: { getElementById: () => null }
+        document: { getElementById: () => null },
+        console: {
+            warn: (...args) => logs.push(args.map(String).join(' '))
+        }
     };
     vm.createContext(sandbox);
     vm.runInContext(INTRO_SOURCE, sandbox);
-    return { IntroService: windowObj.IntroService, windowObj };
+    return { IntroService: windowObj.IntroService, windowObj, logs };
 }
 
 function createIntroHarness(options = {}) {
-    const { IntroService } = loadIntroService();
+    const { IntroService, logs } = loadIntroService();
     const overlay = createElement(['hidden', 'flex', 'opacity-100']);
     const video = createVideo(options.play);
     const skipButton = createElement();
@@ -199,6 +203,7 @@ function createIntroHarness(options = {}) {
         windowObj,
         timers,
         storage,
+        logs,
         controller,
         getCompleteCalls: () => completeCalls
     };
@@ -224,8 +229,8 @@ describe('IntroService.shouldPlayIntro', () => {
         expect(IntroService.shouldPlayIntro(seen, '?foo=bar&intro=1')).toBe(true);
     });
 
-    it('pula quando prefers-reduced-motion está ativo', () => {
-        expect(IntroService.shouldPlayIntro(createFakeStorage(), '', true)).toBe(false);
+    it('não pula a intro por prefers-reduced-motion (apenas remove o fade-out)', () => {
+        expect(IntroService.shouldPlayIntro(createFakeStorage(), '', true)).toBe(true);
     });
 });
 
@@ -238,13 +243,20 @@ describe('IntroService.maybePlay', () => {
         expect(harness.overlay.classList.contains('hidden')).toBe(true);
         expect(harness.windowObj.listeners).toHaveLength(0);
         expect(harness.timers.tasks.size).toBe(0);
+        expect(harness.logs.some((line) => line.includes('já exibida nesta sessão'))).toBe(true);
     });
 
-    it('pula direto para o menu com prefers-reduced-motion', () => {
+    it('exibe a intro com prefers-reduced-motion e remove apenas o fade-out', () => {
         const harness = createIntroHarness({ reducedMotion: true });
+        expect(harness.video.playCalls).toBe(1);
+        expect(harness.overlay.classList.contains('hidden')).toBe(false);
+        expect(harness.getCompleteCalls()).toBe(0);
+        expect(harness.logs.some((line) => line.includes('prefers-reduced-motion'))).toBe(true);
+
+        harness.video.dispatch('ended');
         expect(harness.getCompleteCalls()).toBe(1);
-        expect(harness.video.playCalls).toBe(0);
         expect(harness.overlay.classList.contains('hidden')).toBe(true);
+        expect(harness.timers.delays()).not.toContain(400);
     });
 
     it('exibe o overlay, prepara o vídeo e encerra em ended com onComplete idempotente', () => {
@@ -287,6 +299,7 @@ describe('IntroService.maybePlay', () => {
         expect(harness.overlay.classList.contains('hidden')).toBe(true);
         expect(harness.video.getAttribute('src')).toBeNull();
         expect(harness.storage.getItem(STORAGE_KEY)).toBe('1');
+        expect(harness.logs.some((line) => line.includes('Erro no vídeo da intro'))).toBe(true);
     });
 
     it('encerra a intro quando play() é rejeitado', async () => {
@@ -301,6 +314,7 @@ describe('IntroService.maybePlay', () => {
         expect(harness.overlay.classList.contains('hidden')).toBe(true);
         expect(harness.video.paused).toBe(true);
         expect(harness.storage.getItem(STORAGE_KEY)).toBe('1');
+        expect(harness.logs.some((line) => line.includes('video.play() rejeitado'))).toBe(true);
     });
 
     it('pula com Escape em fase de captura e bloqueia a propagação', () => {

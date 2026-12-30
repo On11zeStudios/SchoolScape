@@ -13,15 +13,27 @@
     const WATCHDOG_MARGIN_MS = 2000;
 
     /**
+     * @param {string} message
+     * @param {unknown} [detail]
+     */
+    function warn(message, detail) {
+        if (typeof console === 'undefined' || typeof console.warn !== 'function') return;
+        try {
+            if (detail === undefined) console.warn(`[Intro On11ze] ${message}`);
+            else console.warn(`[Intro On11ze] ${message}`, detail);
+        } catch {
+            // Logs de diagnóstico nunca devem interromper a intro.
+        }
+    }
+
+    /**
      * @param {Storage|null|undefined} storage
      * @param {string} [search]
-     * @param {boolean} [reducedMotion]
      * @returns {boolean}
      */
-    function shouldPlayIntro(storage, search = '', reducedMotion = false) {
+    function shouldPlayIntro(storage, search = '') {
         const query = String(search || '');
         if (/[?&]intro=0(?:&|$)/.test(query)) return false;
-        if (reducedMotion) return false;
         if (/[?&]intro=1(?:&|$)/.test(query)) return true;
         if (!storage) return true;
         try {
@@ -99,9 +111,17 @@
         const search = options.search !== undefined ? options.search : getSearch();
         const reducedMotion = options.reducedMotion !== undefined ? options.reducedMotion : prefersReducedMotion();
 
-        if (!shouldPlayIntro(storage, search, reducedMotion)) {
+        if (!shouldPlayIntro(storage, search)) {
+            if (/[?&]intro=0(?:&|$)/.test(String(search || ''))) {
+                warn('Intro desativada por ?intro=0; indo para o menu.');
+            } else {
+                warn('Intro já exibida nesta sessão (schoolscape_intro_seen_v1); indo para o menu.');
+            }
             onComplete();
             return null;
+        }
+        if (reducedMotion) {
+            warn('prefers-reduced-motion ativo: intro será exibida sem fade-out.');
         }
 
         const doc = options.document || (typeof document !== 'undefined' ? document : null);
@@ -121,6 +141,7 @@
             (doc ? /** @type {HTMLButtonElement|null} */ (doc.getElementById('start-game-btn')) : null);
 
         if (!overlay || !video) {
+            warn('Overlay (#intro-overlay) ou vídeo (#intro-video) não encontrado; indo para o menu.');
             onComplete();
             return null;
         }
@@ -154,7 +175,13 @@
 
         function scheduleWatchdog() {
             clearTimer(watchdogId);
-            watchdogId = schedule(() => finishIntro(), getWatchdogDelay(Number(video.duration)));
+            watchdogId = schedule(
+                () => {
+                    warn('Watchdog da intro disparado; indo para o menu.');
+                    finishIntro();
+                },
+                getWatchdogDelay(Number(video.duration))
+            );
         }
 
         function finalize() {
@@ -205,8 +232,8 @@
             }
             if (typeof video.removeEventListener === 'function') {
                 video.removeEventListener('ended', finishIntro);
-                video.removeEventListener('error', finishIntro);
-                video.removeEventListener('abort', finishIntro);
+                video.removeEventListener('error', handleVideoError);
+                video.removeEventListener('abort', handleVideoAbort);
                 video.removeEventListener('loadedmetadata', scheduleWatchdog);
             }
             if (typeof video.pause === 'function') video.pause();
@@ -241,12 +268,28 @@
             if (!isSkip) return;
             if (typeof event.preventDefault === 'function') event.preventDefault();
             if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+            warn(`Intro pulada pelo teclado (${key || code}).`);
             finishIntro();
         }
 
         /** @param {Event} [event] */
         function handleSkipClick(event) {
             if (event && typeof event.preventDefault === 'function') event.preventDefault();
+            warn('Intro pulada pelo botão Pular intro.');
+            finishIntro();
+        }
+
+        function handleVideoError() {
+            const mediaError = video.error;
+            warn(
+                'Erro no vídeo da intro; indo para o menu.',
+                mediaError ? `code=${mediaError.code}${mediaError.message ? ` (${mediaError.message})` : ''}` : ''
+            );
+            finishIntro();
+        }
+
+        function handleVideoAbort() {
+            warn('Carregamento do vídeo da intro abortado; indo para o menu.');
             finishIntro();
         }
 
@@ -269,8 +312,8 @@
         // Handlers sempre registrados antes de play() para não perder ended/error.
         if (typeof video.addEventListener === 'function') {
             video.addEventListener('ended', finishIntro);
-            video.addEventListener('error', finishIntro);
-            video.addEventListener('abort', finishIntro);
+            video.addEventListener('error', handleVideoError);
+            video.addEventListener('abort', handleVideoAbort);
             video.addEventListener('loadedmetadata', scheduleWatchdog);
         }
         if (skipButton && typeof skipButton.addEventListener === 'function') {
@@ -292,9 +335,16 @@
         try {
             const playResult = video.play();
             if (playResult && typeof playResult.then === 'function') {
-                playResult.then(undefined, () => finishIntro());
+                playResult.then(undefined, (error) => {
+                    warn(
+                        'video.play() rejeitado; indo para o menu.',
+                        error && error.name ? `${error.name}: ${error.message}` : String(error)
+                    );
+                    finishIntro();
+                });
             }
-        } catch {
+        } catch (error) {
+            warn('video.play() lançou exceção; indo para o menu.', String(error));
             finishIntro();
         }
 
