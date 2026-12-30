@@ -15,8 +15,12 @@ const {
     topEntries,
     normalizeEnvelope,
     normalizeDeviceType,
-    createServer
+    createServer,
+    parseRangeHeader
 } = serverModule;
+
+const INTRO_VIDEO_PATH = new URL('../src/assets/on11ze-intro-2d.mp4', import.meta.url);
+const INTRO_VIDEO_SIZE = fs.statSync(INTRO_VIDEO_PATH).size;
 
 function tempRankingFile() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'school-escape-ranking-'));
@@ -311,5 +315,92 @@ describe('API HTTP /api/ranking', () => {
 
         const traversal = await fetch(`${baseUrl}/..%2f..%2fpackage.json`);
         expect([403, 404]).toContain(traversal.status);
+    });
+});
+
+describe('streaming estático do vídeo de intro', () => {
+    let server;
+    let baseUrl;
+
+    beforeAll(async () => {
+        const rankingFile = tempRankingFile();
+        server = createServer({ rankingFile });
+        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+        const { port } = server.address();
+        baseUrl = `http://127.0.0.1:${port}`;
+    });
+
+    afterAll(async () => {
+        await new Promise((resolve) => server.close(resolve));
+    });
+
+    function videoUrl() {
+        return `${baseUrl}/src/assets/on11ze-intro-2d.mp4`;
+    }
+
+    it('serve o MP4 completo com video/mp4 e Accept-Ranges', async () => {
+        const response = await fetch(videoUrl());
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toContain('video/mp4');
+        expect(response.headers.get('accept-ranges')).toBe('bytes');
+        expect(Number(response.headers.get('content-length'))).toBe(INTRO_VIDEO_SIZE);
+        const body = await response.arrayBuffer();
+        expect(body.byteLength).toBe(INTRO_VIDEO_SIZE);
+    });
+
+    it('responde 206 para Range: bytes=0-1023', async () => {
+        const response = await fetch(videoUrl(), { headers: { Range: 'bytes=0-1023' } });
+        expect(response.status).toBe(206);
+        expect(response.headers.get('content-type')).toContain('video/mp4');
+        expect(response.headers.get('accept-ranges')).toBe('bytes');
+        expect(response.headers.get('content-range')).toBe(`bytes 0-1023/${INTRO_VIDEO_SIZE}`);
+        expect(Number(response.headers.get('content-length'))).toBe(1024);
+        const body = await response.arrayBuffer();
+        expect(body.byteLength).toBe(1024);
+    });
+
+    it('responde 206 para sufixo Range: bytes=-512', async () => {
+        const response = await fetch(videoUrl(), { headers: { Range: 'bytes=-512' } });
+        expect(response.status).toBe(206);
+        expect(response.headers.get('content-range')).toBe(
+            `bytes ${INTRO_VIDEO_SIZE - 512}-${INTRO_VIDEO_SIZE - 1}/${INTRO_VIDEO_SIZE}`
+        );
+        expect(Number(response.headers.get('content-length'))).toBe(512);
+        const body = await response.arrayBuffer();
+        expect(body.byteLength).toBe(512);
+    });
+
+    it('responde 416 para range fora do limite', async () => {
+        const response = await fetch(videoUrl(), {
+            headers: { Range: `bytes=${INTRO_VIDEO_SIZE}-${INTRO_VIDEO_SIZE + 10}` }
+        });
+        expect(response.status).toBe(416);
+        expect(response.headers.get('content-range')).toBe(`bytes */${INTRO_VIDEO_SIZE}`);
+        expect(Number(response.headers.get('content-length'))).toBe(0);
+    });
+
+    it('responde HEAD com os mesmos headers e sem body', async () => {
+        const response = await fetch(videoUrl(), { method: 'HEAD' });
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toContain('video/mp4');
+        expect(response.headers.get('accept-ranges')).toBe('bytes');
+        expect(Number(response.headers.get('content-length'))).toBe(INTRO_VIDEO_SIZE);
+        expect(await response.text()).toBe('');
+    });
+
+    it('interpreta ranges válidos, sufixo, ausência e insatisfatório', () => {
+        expect(parseRangeHeader(undefined, INTRO_VIDEO_SIZE)).toBeNull();
+        expect(parseRangeHeader('bytes=0-', INTRO_VIDEO_SIZE)).toEqual({
+            start: 0,
+            end: INTRO_VIDEO_SIZE - 1
+        });
+        expect(parseRangeHeader('bytes=-1024', INTRO_VIDEO_SIZE)).toEqual({
+            start: INTRO_VIDEO_SIZE - 1024,
+            end: INTRO_VIDEO_SIZE - 1
+        });
+        expect(parseRangeHeader('bytes=0-1023', INTRO_VIDEO_SIZE)).toEqual({ start: 0, end: 1023 });
+        expect(parseRangeHeader(`bytes=${INTRO_VIDEO_SIZE}-`, INTRO_VIDEO_SIZE)).toBe('unsatisfiable');
+        expect(parseRangeHeader('bytes=10-5', INTRO_VIDEO_SIZE)).toBe('unsatisfiable');
+        expect(parseRangeHeader('items=0-10', INTRO_VIDEO_SIZE)).toBe('unsatisfiable');
     });
 });

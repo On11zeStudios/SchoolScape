@@ -31,7 +31,10 @@ const CONTENT_TYPES = {
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
     '.woff2': 'font/woff2',
-    '.md': 'text/markdown; charset=utf-8'
+    '.md': 'text/markdown; charset=utf-8',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.ogg': 'video/ogg'
 };
 
 /* --------------------------------------------------------------------------
@@ -379,7 +382,7 @@ class RankingStore {
 const SECURITY_HEADERS = {
     // Tailwind CSS via CDN compila utilitários em runtime, exigindo eval/inline.
     'Content-Security-Policy':
-        "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; img-src 'self' data:; connect-src 'self'",
+        "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; img-src 'self' data:; media-src 'self'; connect-src 'self'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
 };
@@ -465,6 +468,35 @@ function resolveStaticPath(urlPath) {
     if (target !== ROOT && !target.startsWith(ROOT + path.sep)) return null;
     if (!isAllowedStatic(target)) return null;
     return target;
+}
+
+/**
+ * Interpreta um único intervalo HTTP (`Range: bytes=...`).
+ * Retorna null quando o header não foi enviado, 'unsatisfiable' quando é
+ * inválido/está fora do arquivo e { start, end } quando pode ser servido.
+ * @param {string|undefined} rangeHeader
+ * @param {number} size
+ * @returns {null|'unsatisfiable'|{start: number, end: number}}
+ */
+function parseRangeHeader(rangeHeader, size) {
+    if (typeof rangeHeader !== 'string' || rangeHeader.trim() === '') return null;
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+    if (!match) return 'unsatisfiable';
+    const [, rawStart, rawEnd] = match;
+    if (rawStart === '' && rawEnd === '') return 'unsatisfiable';
+    if (!Number.isSafeInteger(size) || size <= 0) return 'unsatisfiable';
+
+    if (rawStart === '') {
+        const suffixLength = Number(rawEnd);
+        if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) return 'unsatisfiable';
+        return { start: Math.max(0, size - suffixLength), end: size - 1 };
+    }
+
+    const start = Number(rawStart);
+    if (!Number.isSafeInteger(start) || start < 0 || start >= size) return 'unsatisfiable';
+    const end = rawEnd === '' ? size - 1 : Number(rawEnd);
+    if (!Number.isSafeInteger(end) || end < start) return 'unsatisfiable';
+    return { start, end: Math.min(end, size - 1) };
 }
 
 /**
@@ -562,18 +594,39 @@ function createServer(options = {}) {
             }
 
             const ext = path.extname(filePath).toLowerCase();
+            const range = parseRangeHeader(req.headers.range, stat.size);
             const headers = {
                 ...SECURITY_HEADERS,
                 'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream',
-                'Content-Length': stat.size
+                'Accept-Ranges': 'bytes'
             };
-            if (method === 'HEAD') {
-                res.writeHead(200, headers);
+
+            if (range === 'unsatisfiable') {
+                res.writeHead(416, {
+                    ...headers,
+                    'Content-Range': `bytes */${stat.size}`,
+                    'Content-Length': 0
+                });
                 res.end();
                 return;
             }
-            res.writeHead(200, headers);
-            fs.createReadStream(filePath).pipe(res);
+
+            const start = range ? range.start : 0;
+            const end = range ? range.end : stat.size - 1;
+            const contentLength = stat.size === 0 ? 0 : end - start + 1;
+            headers['Content-Length'] = contentLength;
+            if (range) headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+
+            const status = range ? 206 : 200;
+            res.writeHead(status, headers);
+            if (method === 'HEAD' || contentLength === 0) {
+                res.end();
+                return;
+            }
+
+            const stream = fs.createReadStream(filePath, { start, end });
+            stream.on('error', () => res.destroy());
+            stream.pipe(res);
         } catch (error) {
             const status = /** @type {any} */ (error).statusCode || 500;
             sendJson(res, status, { error: status === 413 ? 'Corpo grande demais.' : 'Erro interno.' });
@@ -622,6 +675,7 @@ if (require.main === module) {
 
 module.exports = {
     createServer,
+    parseRangeHeader,
     RankingStore,
     sanitizeName,
     validateName,
