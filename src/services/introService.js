@@ -145,6 +145,11 @@
             onComplete();
             return null;
         }
+        if (!video.dataset || !video.dataset.src) {
+            warn('Vídeo da intro sem data-src; indo para o menu.');
+            onComplete();
+            return null;
+        }
 
         const schedule =
             typeof options.setTimeout === 'function' ? options.setTimeout : (fn, delay) => setTimeout(fn, delay);
@@ -330,6 +335,8 @@
             }
         }
 
+        // Lazy-load: o MP4 só é baixado quando a intro realmente vai ser exibida.
+        video.src = video.dataset.src;
         scheduleWatchdog();
 
         try {

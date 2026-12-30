@@ -69,7 +69,13 @@ function createVideo(playImpl = () => Promise.resolve()) {
     video.paused = true;
     video.playCalls = 0;
     video.loadCalls = 0;
-    video.setAttribute('src', './src/assets/on11ze-intro-2d.mp4');
+    video.dataset = { src: './src/assets/on11ze-intro-2d.mp4' };
+    video.src = '';
+    const removeAttribute = video.removeAttribute.bind(video);
+    video.removeAttribute = function (name) {
+        if (name === 'src') this.src = '';
+        removeAttribute(name);
+    };
     video.play = function () {
         this.playCalls += 1;
         this.paused = false;
@@ -240,6 +246,7 @@ describe('IntroService.maybePlay', () => {
         const harness = createIntroHarness({ storage });
         expect(harness.getCompleteCalls()).toBe(1);
         expect(harness.video.playCalls).toBe(0);
+        expect(harness.video.src).toBe('');
         expect(harness.overlay.classList.contains('hidden')).toBe(true);
         expect(harness.windowObj.listeners).toHaveLength(0);
         expect(harness.timers.tasks.size).toBe(0);
@@ -264,6 +271,7 @@ describe('IntroService.maybePlay', () => {
         expect(harness.overlay.classList.contains('hidden')).toBe(false);
         expect(harness.video.muted).toBe(true);
         expect(harness.video.defaultMuted).toBe(true);
+        expect(harness.video.src).toBe('./src/assets/on11ze-intro-2d.mp4');
         expect(harness.video.playCalls).toBe(1);
         expect(harness.gameContainer.inert).toBe(true);
         expect(harness.gameContainer.getAttribute('aria-hidden')).toBe('true');
@@ -281,6 +289,7 @@ describe('IntroService.maybePlay', () => {
         expect(harness.getCompleteCalls()).toBe(1);
         expect(harness.overlay.classList.contains('hidden')).toBe(true);
         expect(harness.video.paused).toBe(true);
+        expect(harness.video.src).toBe('');
         expect(harness.video.getAttribute('src')).toBeNull();
         expect(harness.video.loadCalls).toBe(1);
         expect(harness.gameContainer.inert).toBe(false);
